@@ -1,0 +1,1796 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>Gatehouse: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (47.5%)</option>
+				
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (69.4%)</option>
+				
+				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
+				
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (0.0%)</option>
+				
+				<option value="file4">github.com/papeben/Gatehouse/main.go (34.5%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "bytes"
+        "crypto/tls"
+        "database/sql"
+        "fmt"
+        "net/http"
+        "net/smtp"
+        "regexp"
+        "strings"
+        "unicode"
+)
+
+func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, userID string) <span class="cov0" title="0">{
+        token := GenerateSessionToken()
+
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer db.Close()
+
+        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
+        http.SetCookie(response, &amp;cookie)
+        http.Redirect(response, request, "/", http.StatusSeeOther)</span>
+}
+
+func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
+        if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov8" title="1"> {
+                return true
+        }</span>
+}
+
+func PendingEmailApproval(sessionToken string) bool <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var emailConfirmed bool
+        err = db.QueryRow(fmt.Sprintf("SELECT email_confirmed FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionToken).Scan(&amp;emailConfirmed)
+        if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov8" title="1"> if err == sql.ErrNoRows || emailConfirmed </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> {
+                return true
+        }</span>
+}
+
+func ConfirmEmailCode(code string) bool <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+        var isTokenUsed bool
+        err = db.QueryRow(fmt.Sprintf("SELECT used FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), code).Scan(&amp;isTokenUsed)
+        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return false
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov8" title="1"> if isTokenUsed </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> {
+                _, err := db.Exec(fmt.Sprintf("UPDATE %s_accounts INNER JOIN %s_confirmations ON user_id = id SET email_confirmed = 1, used = 1 WHERE confirmation_token = ?", tablePrefix, tablePrefix), code)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov8" title="1">return true</span>
+        }
+}
+
+func SendEmailConfirmationCode(userID string, email string, username string) <span class="cov0" title="0">{
+        code := GenerateEmailConfirmationToken()
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer db.Close()
+        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_confirmations (confirmation_token, user_id) VALUES (?, ?)", tablePrefix), code, userID)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">var body bytes.Buffer
+        err = emailTemplate.Execute(&amp;body, struct {
+                Title    string
+                Username string
+                Message  string
+                HasLink  bool
+                Link     string
+                AppName  string
+        }{
+                Title:    "Confirm your email address",
+                Username: username,
+                Message:  fmt.Sprintf("Thank you for signing up to %s! Please confirm your email by clicking the link below:", appName),
+                HasLink:  true,
+                Link:     fmt.Sprintf("%s/%s/confirmcode?c=%s", webDomain, functionalPath, code),
+                AppName:  appName,
+        })
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        // Email code
+        <span class="cov0" title="0">err = sendMail(email, "Confirm your Email Address", body.String())
+        if err != nil </span><span class="cov0" title="0">{
+                fmt.Println(err)
+                fmt.Println("Error sending email to " + email + ". Placing link below:")
+                fmt.Println(webDomain + "/" + functionalPath + "/confirmcode?c=" + code)
+        }</span>
+}
+
+func sendMail(to string, subject string, body string) error <span class="cov8" title="1">{
+        var client *smtp.Client
+        var err error
+
+        // Create a custom tls.Config with InsecureSkipVerify set to true
+        if smtpTLS == "TRUE" </span><span class="cov0" title="0">{
+                // Use TLS encryption
+                insecureSkipVerify := false
+                if smtpTLSSkipVerify != "FALSE" </span><span class="cov0" title="0">{
+                        insecureSkipVerify = true
+                }</span>
+                /* #nosec G402 */
+                <span class="cov0" title="0">tlsConfig := &amp;tls.Config{
+                        InsecureSkipVerify: insecureSkipVerify,
+                        ServerName:         smtpHost,
+                }
+                conn, err := tls.Dial("tcp", smtpHost+":"+smtpPort, tlsConfig)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+                <span class="cov0" title="0">client, err = smtp.NewClient(conn, smtpHost)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        } else<span class="cov8" title="1"> {
+                // Don't use TLS encryption
+                client, err = smtp.Dial(smtpHost + ":" + smtpPort)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        // Authenticate with the server if needed
+        <span class="cov8" title="1">if smtpUser != "" &amp;&amp; smtpPass != "" </span><span class="cov0" title="0">{
+                auth := smtp.PlainAuth("", smtpUser, smtpPass, smtpHost)
+                err = client.Auth(auth)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+        }
+
+        // Set the sender and recipient
+        <span class="cov8" title="1">from := senderAddress
+
+        // Compose the email message
+        message := []byte("To: " + to + "\r\n" +
+                "From: " + appName + " &lt;" + from + "&gt;\r\n" +
+                "Subject: " + subject + "\r\n" +
+                "MIME-version: 1.0;\r\n" +
+                "Content-Type: text/html; charset=\"UTF-8\";\r\n" +
+                "\r\n" +
+                body + "\r\n")
+
+        // Send the email message
+        err = client.Mail(senderAddress)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">err = client.Rcpt(to)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">data, err := client.Data()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">_, err = data.Write(message)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        // Close the connection
+        <span class="cov8" title="1">err = data.Close()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">err = client.Quit()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func ResetPasswordRequest(email string) bool <span class="cov0" title="0">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer db.Close()
+
+        var userID string
+        var username string
+        err = db.QueryRow(fmt.Sprintf("SELECT id, username FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID, &amp;username)
+        if err != nil </span><span class="cov0" title="0">{
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        return false
+                }</span> else<span class="cov0" title="0"> {
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                // Reset password
+                resetCode := GenerateResetToken()
+                _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_resets (user_id, reset_token) VALUES (?, ?)", tablePrefix), userID, resetCode)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov0" title="0">var body bytes.Buffer
+                err = emailTemplate.Execute(&amp;body, struct {
+                        Title    string
+                        Username string
+                        Message  string
+                        HasLink  bool
+                        Link     string
+                        AppName  string
+                }{
+                        Title:    "Reset your password",
+                        Username: username,
+                        Message:  fmt.Sprintf("Click the link below to reset your %s password:", appName),
+                        HasLink:  true,
+                        Link:     fmt.Sprintf("%s/%s/resetpassword?c=%s", webDomain, functionalPath, resetCode),
+                        AppName:  appName,
+                })
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov0" title="0">err := sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                if err != nil </span><span class="cov0" title="0">{
+                        fmt.Println(err)
+                        fmt.Println("Error sending email to " + email + ". Placing link below:")
+                        fmt.Println(webDomain + "/" + functionalPath + "/resetpassword?c=" + resetCode)
+                }</span>
+                <span class="cov0" title="0">return true</span>
+        }
+}
+
+func IsValidResetCode(code string) bool <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov8" title="1"> {
+                return true
+        }</span>
+}
+
+func ResendConfirmationEmail(sessionToken string) bool <span class="cov0" title="0">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer db.Close()
+
+        var userID string
+        var username string
+        var email string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, username FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND email_resent = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;email, &amp;username)
+        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return false
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                SendEmailConfirmationCode(userID, email, username)
+                _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET email_resent = 1 WHERE id = ?", tablePrefix), userID)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">return true</span>
+        }
+}
+
+func IsValidNewUsername(username string) bool <span class="cov8" title="1">{
+        match, _ := regexp.MatchString("^[a-zA-Z0-9\\-_]{1,32}$", username)
+        if !match </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov8" title="1">defer db.Close()
+
+                var userID string
+                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID)
+                if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                        return true
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        return false
+                }</span>
+        }
+}
+
+func IsValidNewEmail(email string) bool <span class="cov8" title="1">{
+        match, _ := regexp.MatchString(`^[\w!#$%&amp;'*+/=?^_{|}~-]+(\.[\w!#$%&amp;'*+/=?^_{|}~-]+)*@[a-zA-Z0-9]+(\.[a-zA-Z0-9-]+)*(\.[a-zA-Z]{2,})$`, email)
+        if !match </span><span class="cov8" title="1">{
+                return false
+        }</span> else<span class="cov8" title="1"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov8" title="1">defer db.Close()
+
+                var userID string
+                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID)
+                if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                        return true
+                }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov8" title="1"> {
+                        return false
+                }</span>
+        }
+}
+
+func IsValidPassword(password string) bool <span class="cov8" title="1">{
+        // Check length
+        if len(password) &lt; 8 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        // Check for uppercase letter
+        <span class="cov8" title="1">hasUppercase := false
+        for _, char := range password </span><span class="cov8" title="1">{
+                if unicode.IsUpper(char) </span><span class="cov8" title="1">{
+                        hasUppercase = true
+                        break</span>
+                }
+        }
+        <span class="cov8" title="1">if !hasUppercase </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        // Check for numeric digit
+        <span class="cov8" title="1">hasDigit := false
+        for _, char := range password </span><span class="cov8" title="1">{
+                if unicode.IsDigit(char) </span><span class="cov8" title="1">{
+                        hasDigit = true
+                        break</span>
+                }
+        }
+        <span class="cov8" title="1">return hasDigit</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
+
+/* #nosec G505 */
+import (
+        "crypto/hmac"
+        "crypto/rand"
+        "crypto/sha1"
+        "database/sql"
+        "encoding/base32"
+        "fmt"
+        "math"
+        "math/big"
+        "strconv"
+        "strings"
+        "time"
+
+        "golang.org/x/crypto/bcrypt"
+)
+
+func HashPassword(password string) string <span class="cov8" title="1">{
+        bytes, err := bcrypt.GenerateFromPassword([]byte(password), 14)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">return string(bytes)</span>
+}
+
+func CheckPasswordHash(password, hash string) bool <span class="cov8" title="1">{
+        err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+        return err == nil
+}</span>
+
+func GenerateRandomString(length int) string <span class="cov8" title="1">{
+        charset := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        charsetLength := big.NewInt(int64(len(charset)))
+        bytes := make([]byte, length)
+
+        for i := 0; i &lt; length; i++ </span><span class="cov8" title="1">{
+                num, err := rand.Int(rand.Reader, charsetLength)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov8" title="1">bytes[i] = charset[num.Int64()]</span>
+        }
+
+        <span class="cov8" title="1">return string(bytes)</span>
+}
+
+func GenerateRandomNumbers(length int) string <span class="cov8" title="1">{
+        charset := "0123456789"
+        charsetLength := big.NewInt(int64(len(charset)))
+        bytes := make([]byte, length)
+
+        for i := 0; i &lt; length; i++ </span><span class="cov8" title="1">{
+                num, err := rand.Int(rand.Reader, charsetLength)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov8" title="1">bytes[i] = charset[num.Int64()]</span>
+        }
+
+        <span class="cov8" title="1">return string(bytes)</span>
+}
+
+func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov8" title="1">{
+        // decode the base32 secret into bytes
+        key, err := base32.StdEncoding.DecodeString(secret)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        // calculate the number of time steps since Unix epoch (Jan 1 1970 00:00:00 UTC)
+        <span class="cov8" title="1">steps := time.Now().Unix() / timestep
+
+        // convert the steps to a byte array in big-endian format
+        msg := make([]byte, 8)
+        for i := 7; i &gt;= 0; i-- </span><span class="cov8" title="1">{
+                msg[i] = byte(steps &amp; 0xff)
+                steps &gt;&gt;= 8
+        }</span>
+
+        // calculate the HMAC-SHA1 hash of the message using the secret key
+        <span class="cov8" title="1">h := hmac.New(sha1.New, key)
+        h.Write(msg)
+        hash := h.Sum(nil)
+
+        // truncate the hash to a 4-byte value
+        offset := hash[len(hash)-1] &amp; 0xf
+        code := (int(hash[offset])&amp;0x7f)&lt;&lt;24 |
+                (int(hash[offset+1])&amp;0xff)&lt;&lt;16 |
+                (int(hash[offset+2])&amp;0xff)&lt;&lt;8 |
+                (int(hash[offset+3]) &amp; 0xff)
+        code = int(math.Mod(float64(code), math.Pow10(6)))
+
+        // convert the code to a string with leading zeros if necessary
+        codeStr := strconv.Itoa(code)
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+                codeStr = "0" + codeStr
+        }</span>
+
+        <span class="cov8" title="1">return codeStr, nil</span>
+}
+
+func GenerateOTPSecret() string <span class="cov8" title="1">{
+        // Generate a random secret key
+        secret := make([]byte, 10)
+        _, err := rand.Read(secret)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">secretBase32 := base32.StdEncoding.EncodeToString(secret)
+        return secretBase32</span>
+}
+
+func GenerateUserID() string <span class="cov8" title="1">{
+        newID := GenerateRandomString(8)
+
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE id = ?", tablePrefix), strings.ToLower(newID)).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return newID
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                return GenerateUserID()
+        }</span>
+}
+
+func GenerateSessionToken() string <span class="cov8" title="1">{
+        newToken := GenerateRandomString(64)
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions WHERE session_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return newToken
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                return GenerateSessionToken()
+        }</span>
+}
+
+func GenerateResetToken() string <span class="cov8" title="1">{
+        newToken := GenerateRandomString(32)
+
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return newToken
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                return GenerateResetToken()
+        }</span>
+}
+
+func GenerateMfaSessionToken() string <span class="cov0" title="0">{
+        newToken := GenerateRandomString(32)
+
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ?", tablePrefix), newToken).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return newToken
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                return GenerateMfaSessionToken()
+        }</span>
+}
+
+func GenerateEmailConfirmationToken() string <span class="cov8" title="1">{
+        newToken := GenerateRandomString(32)
+
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var userID string
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return strings.ToLower(newToken)
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov0" title="0"> {
+                return GenerateEmailConfirmationToken()
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package main
+
+type GatehouseForm struct {
+        TabTitle       string
+        FormTitle      string
+        FormAction     string
+        FormMethod     string
+        FormElements   []GatehouseFormElement
+        OIDCOptions    []OIDCButton
+        FunctionalPath string
+}
+
+type GatehouseFormElement struct {
+        Class            string
+        InnerText        string
+        IsLink           bool
+        LinkURI          string
+        IsInput          bool
+        IsImage          bool
+        InputType        string
+        InputName        string
+        InputPlaceholder string
+}
+
+type OIDCButton struct {
+        Text            string
+        ImageURI        string
+        BackgroundColor string
+        TextColor       string
+        URI             string
+}
+
+func FormCreateTextInput(name string, placeholder string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_inp_text",
+                "",
+                false,
+                "",
+                true,
+                false,
+                "text",
+                name,
+                placeholder,
+        }
+}</span>
+func FormCreatePasswordInput(name string, placeholder string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_inp_text",
+                "",
+                false,
+                "",
+                true,
+                false,
+                "password",
+                name,
+                placeholder,
+        }
+}</span>
+func FormCreateSubmitInput(name string, text string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_inp_button",
+                text,
+                false,
+                "",
+                true,
+                false,
+                "submit",
+                name,
+                "",
+        }
+}</span>
+func FormCreateButtonLink(linkUrl string, text string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_a_button",
+                text,
+                true,
+                linkUrl,
+                false,
+                false,
+                "",
+                "",
+                "",
+        }
+}</span>
+func FormCreateSmallLink(linkUrl string, text string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_a_small",
+                text,
+                true,
+                linkUrl,
+                false,
+                false,
+                "",
+                "",
+                "",
+        }
+}</span>
+func FormCreateDivider() GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_div_divider",
+                "",
+                false,
+                "",
+                false,
+                false,
+                "",
+                "",
+                "",
+        }
+}</span>
+func FormCreateHint(text string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_div_hint",
+                text,
+                false,
+                "",
+                false,
+                false,
+                "",
+                "",
+                "",
+        }
+}</span>
+
+func FormCreateQR(b64Data string) GatehouseFormElement <span class="cov0" title="0">{
+        return GatehouseFormElement{
+                "gh_img_qr",
+                b64Data,
+                false,
+                "",
+                false,
+                true,
+                "",
+                "",
+                "",
+        }
+}</span>
+
+var (
+        loginPage GatehouseForm = GatehouseForm{ // Define login page
+                appName + " - Sign in",
+                "Sign In",
+                "/" + functionalPath + "/submit/login",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateTextInput("username", "Username"),
+                        FormCreatePasswordInput("password", "Password"),
+                        FormCreateSmallLink("/"+functionalPath+"/forgot", "Forgot my password..."),
+                        FormCreateSubmitInput("signin", "Sign In"),
+                        FormCreateDivider(),
+                        FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{
+                        // {"Sign In with Google", "/" + functionalPath + "/static/icons/google.png", "#fff", "#000", "/" + functionalPath + "/auth/google"},
+                        // {"Sign In with Microsoft Account", "/" + functionalPath + "/static/icons/microsoft.png", "#fff", "#000", "/" + functionalPath + "/auth/microsoft"},
+                        // {"Sign In with Apple ID", "/" + functionalPath + "/static/icons/apple.png", "#fff", "#000", "/" + functionalPath + "/auth/apple"},
+                },
+                functionalPath,
+        }
+
+        logoutPage GatehouseForm = GatehouseForm{ // Define login page
+                appName + " - Sign Out",
+                "Goodbye",
+                "/" + functionalPath + "/submit/logout",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("You have signed out."),
+                        FormCreateSmallLink("/", "Back to site"),
+                        FormCreateDivider(),
+                        FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+                        FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        registrationPage GatehouseForm = GatehouseForm{ // Define registration page
+                appName + " - Create Account",
+                "Create an Account",
+                "/" + functionalPath + "/submit/register",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateTextInput("newUsername", "Username"),
+                        FormCreateTextInput("email", "Email Address"),
+                        FormCreatePasswordInput("password", "Password"),
+                        FormCreatePasswordInput("passwordConfirm", "Confirm Password"),
+                        FormCreateSubmitInput("register", "Create Account"),
+                        FormCreateDivider(),
+                        FormCreateHint("Already have an account?"),
+                        FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        forgotPasswordPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reset Password",
+                "Reset Password",
+                "/" + functionalPath + "/submit/resetrequest",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateTextInput("email", "Email Address"),
+                        FormCreateSubmitInput("register", "Send Reset Email"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        confirmEmailPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Confirm Email Address",
+                "Confirmation Required",
+                "/submit",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("A confirmation email has been sent to your registered email address."),
+                        FormCreateDivider(),
+                        FormCreateHint("Didn't receive an email?"),
+                        FormCreateButtonLink("/"+functionalPath+"/resendconfirmation", "Resend Confirmation Email"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        confirmedEmailPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Confirmed Email Address",
+                "Email Confirmed",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Thank you for confirming your email address."),
+                        FormCreateSmallLink("/", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        linkExpired GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Expired",
+                "Link Expired",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("This link is no longer valid."),
+                        FormCreateSmallLink("/", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        resetSentPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reset Sent",
+                "Reset Email Sent",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("A reset email has been sent to your email address."),
+                        FormCreateSmallLink("/", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        resetNotSentPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reset Not Sent",
+                "Account Not Found",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("There is no account registered with this email address."),
+                        FormCreateSmallLink("/", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        resetPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reset Password",
+                "Reset Password",
+                "/" + functionalPath + "/submit/reset",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreatePasswordInput("password", "Password"),
+                        FormCreatePasswordInput("passwordConfirm", "Confirm Password"),
+                        FormCreateSubmitInput("submit", "Set Password"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        resetSuccessPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reset Success",
+                "Reset Success",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Reset request successful."),
+                        FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        resendConfirmationPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Second Confirmation Sent",
+                "Second Confirmation Sent",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Second confirmation email sent. If the problem persists please contact your system administrator."),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        emailTakenPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Email Already Registered",
+                "Email Already Registered",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("This email has already been registered."),
+                        FormCreateDivider(),
+                        FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+                        FormCreateHint("Forgotten your details?"),
+                        FormCreateButtonLink("/"+functionalPath+"/forgot", "Reset Password"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        mfaEmailPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - MFA",
+                "MFA Code Sent",
+                "/" + functionalPath + "/submit/mfa",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("An MFA code has been sent to your email address."),
+                        FormCreateHint("Enter the code below:"),
+                        FormCreateTextInput("token", "000000"),
+                        FormCreateSubmitInput("submit", "Submit"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        mfaTokenPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - MFA",
+                "Enter TOTP",
+                "/" + functionalPath + "/submit/mfa",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("A timed-based one-time password is needed from your registered two-factor device."),
+                        FormCreateHint("Enter the code below:"),
+                        FormCreateTextInput("token", "000000"),
+                        FormCreateSubmitInput("submit", "Submit"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        areYouSurePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Confirm",
+                "Confirm Action",
+                "/" + functionalPath + "/submit/needstobereplaced",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Are you sure you wish to proceed?"),
+                        FormCreateSubmitInput("submit", "Yes"),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "No, take me back!"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        criticalActionAuthPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Reauthenticate",
+                "Confirm Password",
+                "/" + functionalPath + "/submit/criticalauth",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("You must reauthenticate to perform this action."),
+                        FormCreatePasswordInput("password", "Password"),
+                        FormCreateSubmitInput("submit", "Submit"),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Cancel"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        mfaValidatedPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - MFA Validated",
+                "Success",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Your OTP code was validated successfully! You are now able to sign in with your authenticator OTP in the future."),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Back to Dashboard"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+        mfaFailedPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - MFA Failed",
+                "OTP Incorrect",
+                "/" + functionalPath + "/addmfa",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Your OTP code was not valid, please try adding you MFA device again."),
+                        FormCreateButtonLink("/"+functionalPath+"/addmfa", "Try Again"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+)
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package main
+
+import (
+        "bytes"
+        "database/sql"
+        "encoding/base64"
+        "fmt"
+        "net/http"
+        "path"
+        "strings"
+
+        "github.com/skip2/go-qrcode"
+)
+
+func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        err := formTemplate.Execute(response, loginPage)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
+        err := formTemplate.Execute(response, logoutPage)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func HandleForgotPassword(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        err := formTemplate.Execute(response, forgotPasswordPage)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func HandleConfirmEmail(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        err := formTemplate.Execute(response, confirmEmailPage)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func HandleRegister(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        err := formTemplate.Execute(response, registrationPage)
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        emailCode := request.URL.Query().Get("c")
+        if ConfirmEmailCode(emailCode) </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, confirmedEmailPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, linkExpired)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        resetCode := request.URL.Query().Get("c")
+        if resetCode != "" &amp;&amp; IsValidResetCode(resetCode) </span><span class="cov0" title="0">{
+                customResetPage := resetPage
+                customResetPage.FormAction += fmt.Sprintf("?c=%s", resetCode)
+                err := formTemplate.Execute(response, customResetPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, linkExpired)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandleResendConfirmation(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        tokenCookie, err := request.Cookie(sessionCookieName)
+        if err != nil </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> if IsValidSession(tokenCookie.Value) &amp;&amp; PendingEmailApproval(tokenCookie.Value) &amp;&amp; ResendConfirmationEmail(tokenCookie.Value) </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, resendConfirmationPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> if IsValidSession(tokenCookie.Value) &amp;&amp; !PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                http.Redirect(response, request, "/", http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, linkExpired)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandleIsUsernameTaken(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        if !IsValidNewUsername(request.URL.Query().Get("u")) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Username taken.`)
+        }</span> else<span class="cov0" title="0"> {
+                response.WriteHeader(200)
+                fmt.Fprint(response, `Username available.`)
+        }</span>
+}
+
+func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        validSession := false
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                var (
+                        userID          string
+                        username        string
+                        email           string
+                        mfaType         string
+                        mfaStoredSecret *string
+                        mfaSecret       string
+                        png             []byte
+                )
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, username, mfa_type, mfa_secret FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;email, &amp;username, &amp;mfaType, &amp;mfaStoredSecret)
+                if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(403)
+                        fmt.Fprint(response, `Unauthorized.`)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Token MFA already configured.`)
+                }</span> else<span class="cov0" title="0"> {
+                        if mfaStoredSecret == nil </span><span class="cov0" title="0">{
+                                mfaSecret = GenerateOTPSecret()
+                                _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET mfa_secret = ? WHERE id = ?", tablePrefix), mfaSecret, userID)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                        } else<span class="cov0" title="0"> {
+                                mfaSecret = *mfaStoredSecret
+                        }</span>
+                        <span class="cov0" title="0">otpUrl := fmt.Sprintf("otpauth://totp/%s:%s?secret=%s&amp;issuer=%s&amp;algorithm=SHA1&amp;digits=6&amp;period=30", appName, email, mfaSecret, appName)
+                        png, err = qrcode.Encode(otpUrl, qrcode.Medium, 256)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                        <span class="cov0" title="0">png64 := base64.StdEncoding.EncodeToString(png)
+
+                        var enrolPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                                appName + " - OTP Token",
+                                "Setup Authenticator",
+                                "/" + functionalPath + "/submit/validatemfa",
+                                "POST",
+                                []GatehouseFormElement{
+                                        FormCreateDivider(),
+                                        FormCreateHint("To set up a OTP token, scan this QR code with a compatible authenticator app."),
+                                        FormCreateQR(png64),
+                                        FormCreateHint("Once added, enter the current code into the text box and confirm."),
+                                        FormCreateTextInput("otp", "123456"),
+                                        FormCreateSubmitInput("submit", "Confirm"),
+                                        FormCreateDivider(),
+                                },
+                                []OIDCButton{},
+                                functionalPath,
+                        }
+                        err = formTemplate.Execute(response, enrolPage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+        }
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// Form Submissions
+
+func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                username       string = strings.ToLower(request.FormValue("username"))
+                password       string = request.FormValue("password")
+                userID         string
+                email          string
+                emailConfirmed bool
+                passwordHash   string
+                mfaType        string
+        )
+        if username == "" || password == "" </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid registration details.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT id, email, email_confirmed, password, mfa_type FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID, &amp;email, &amp;emailConfirmed, &amp;passwordHash, &amp;mfaType)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        passwordValid := CheckPasswordHash(password, passwordHash)
+                        if !passwordValid </span><span class="cov0" title="0">{
+                                http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
+                        }</span> else<span class="cov0" title="0"> if mfaEnabled == "TRUE" &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
+                                // Begin multifactor session
+                                sessionToken := GenerateMfaSessionToken()
+                                cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
+                                http.SetCookie(response, &amp;cookie)
+                                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                                <span class="cov0" title="0">defer db.Close()
+
+                                if mfaType == "email" </span><span class="cov0" title="0">{
+                                        mfaToken := GenerateRandomNumbers(6)
+                                        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, mfaToken)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+                                        <span class="cov0" title="0">var body bytes.Buffer
+                                        err = emailTemplate.Execute(&amp;body, struct {
+                                                Title    string
+                                                Username string
+                                                Message  string
+                                                HasLink  bool
+                                                Link     string
+                                                AppName  string
+                                        }{
+                                                Title:    "MFA Token",
+                                                Username: username,
+                                                Message:  fmt.Sprintf("Your MFA code for %s is: %s", appName, mfaToken),
+                                                HasLink:  false,
+                                                Link:     "",
+                                                AppName:  appName,
+                                        })
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+
+                                        <span class="cov0" title="0">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                fmt.Println(err)
+                                                fmt.Println("Error sending email to " + email + ". Placing MFA code below:")
+                                                fmt.Println(mfaToken)
+                                        }</span>
+
+                                        <span class="cov0" title="0">err = formTemplate.Execute(response, mfaEmailPage)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+                                } else<span class="cov0" title="0"> {
+                                        _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, "")
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+                                        <span class="cov0" title="0">err = formTemplate.Execute(response, mfaTokenPage)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+                                }
+                        } else<span class="cov0" title="0"> {
+                                AuthenticateRequestor(response, request, userID)
+                        }</span>
+                }
+        }
+}
+
+func HandleSubRegister(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        username := strings.ToLower(request.FormValue("newUsername"))
+        email := strings.ToLower(request.FormValue("email"))
+        password := request.FormValue("password")
+        passwordConfirm := request.FormValue("passwordConfirm")
+
+        if IsValidNewUsername(username) &amp;&amp; IsValidNewEmail(email) &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov0" title="0">{ // Test registration input validity
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+                userID := GenerateUserID()
+                _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_accounts (id, username, email, password) VALUES (?, ?, ?, ?)", tablePrefix), userID, username, email, HashPassword(password))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">SendEmailConfirmationCode(userID, email, username)
+                AuthenticateRequestor(response, request, userID)</span>
+        } else<span class="cov0" title="0"> {
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid registration details.`)
+        }</span>
+}
+
+func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        email := request.FormValue("email")
+        if ResetPasswordRequest(email) </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, resetSentPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, resetNotSentPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandleSubReset(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        code := request.URL.Query().Get("c")
+        password := request.FormValue("password")
+        passwordConfirm := request.FormValue("passwordConfirm")
+
+        if code != "" &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov0" title="0">{
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                var userID string
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(403)
+                        fmt.Fprint(response, `403 - Unauthorized.`)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        _, err = db.Exec(fmt.Sprintf("UPDATE %s_resets INNER JOIN %s_accounts ON user_id = id SET password = ?, used = 1 WHERE reset_token = ?", tablePrefix, tablePrefix), HashPassword(password), code)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                        <span class="cov0" title="0">err := formTemplate.Execute(response, resetSuccessPage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+        } else<span class="cov0" title="0"> {
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid request.`)
+        }</span>
+}
+
+func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                otpInput       string = request.FormValue("token")
+                mfaType        string
+                mfaStoredToken string
+                mfaSecret      string
+                userID         string
+        )
+        mfaSession, err := request.Cookie(mfaCookieName)
+
+        if err != nil </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Invalid request.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                _, err = db.Exec(fmt.Sprintf("UPDATE %s_mfa SET used = 1 WHERE mfa_session = ?", tablePrefix), mfaSession.Value)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov0" title="0">err = db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
+                if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid request.`)
+                }</span> else<span class="cov0" title="0"> if mfaType == "email" &amp;&amp; mfaStoredToken == otpInput </span><span class="cov0" title="0">{
+                        AuthenticateRequestor(response, request, userID)
+                }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
+                        otp, _ := GenerateOTP(mfaSecret, 30)
+                        if otp == otpInput </span><span class="cov0" title="0">{
+                                AuthenticateRequestor(response, request, userID)
+                        }</span> else<span class="cov0" title="0"> {
+                                http.Redirect(response, request, "/"+functionalPath+"/login?error=invalid", http.StatusSeeOther)
+                        }</span>
+                } else<span class="cov0" title="0"> {
+                        http.Redirect(response, request, "/"+functionalPath+"/login?error=invalid", http.StatusSeeOther)
+                }</span>
+        }
+}
+
+func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                submitOtp    string = request.FormValue("otp")
+                mfaSecret    string
+                userID       string
+                validSession bool = false
+        )
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT id, mfa_secret FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ? AND mfa_type = 'email' AND mfa_secret IS NOT NULL", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;mfaSecret)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid Request.`)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        otp, err := GenerateOTP(mfaSecret, 30)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        } else<span class="cov0" title="0"> if otp == submitOtp </span><span class="cov0" title="0">{
+                                _, err := db.Exec(fmt.Sprintf("UPDATE %s_accounts SET mfa_type = 'token' WHERE id = ?", tablePrefix), userID)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                                <span class="cov0" title="0">err = formTemplate.Execute(response, mfaValidatedPage)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                        } else<span class="cov0" title="0"> {
+                                err = formTemplate.Execute(response, mfaFailedPage)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                        }
+                }
+        }
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package main
+
+import (
+        "database/sql"
+        "fmt"
+        "html/template"
+        "net/http"
+        "net/http/httputil"
+        "net/url"
+        "os"
+        "path"
+        "strings"
+        "time"
+
+        _ "github.com/go-sql-driver/mysql"
+)
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// LOAD ENVIRONMENT VARIABLES
+
+var (
+        backendServerAddr     string = envWithDefault("BACKEND_SERVER", "127.0.0.1") // Load configuration from environment or set defaults
+        backendServerPort     string = envWithDefault("BACKEND_PORT", "9000")
+        listenPort            string = envWithDefault("LISTEN_PORT", "8080")
+        functionalPath        string = envWithDefault("GATEHOUSE_PATH", "gatehouse")
+        appName               string = envWithDefault("APP_NAME", "Gatehouse")
+        mysqlHost             string = envWithDefault("MYSQL_HOST", "127.0.0.1")
+        mysqlPort             string = envWithDefault("MYSQL_PORT", "3306")
+        mysqlUser             string = envWithDefault("MYSQL_USER", "gatehouse")
+        mysqlPassword         string = envWithDefault("MYSQL_PASS", "password")
+        mysqlDatabase         string = envWithDefault("MYSQL_DATABASE", "gatehouse")
+        tablePrefix           string = envWithDefault("TABLE_PREFIX", "gatehouse")
+        sessionCookieName     string = envWithDefault("SESSION_COOKIE", "gatehouse-session")
+        mfaCookieName         string = envWithDefault("SESSION_COOKIE", "gatehouse-mfa")
+        requireAuthentication string = envWithDefault("REQUIRE_AUTH", "TRUE")
+        requireEmailConfirm   string = envWithDefault("REQUIRE_EMAIL_CONFIRM", "TRUE")
+        mfaEnabled            string = envWithDefault("MFA_ENABLED", "TRUE")
+        smtpHost              string = envWithDefault("SMTP_HOST", "127.0.0.1")
+        smtpPort              string = envWithDefault("SMTP_PORT", "25")
+        smtpUser              string = envWithDefault("SMTP_USER", "")
+        smtpPass              string = envWithDefault("SMTP_PASS", "")
+        smtpTLS               string = envWithDefault("SMTP_TLS", "FALSE")
+        smtpTLSSkipVerify     string = envWithDefault("SMTP_TLS", "FALSE")
+        senderAddress         string = envWithDefault("MAIL_ADDRESS", "gatehouse@mydomain.local")
+        webDomain             string = envWithDefault("WEB_DOMAIN", "http://localhost:8080")
+        formTemplate          *template.Template
+        emailTemplate         *template.Template
+)
+
+func main() <span class="cov0" title="0">{
+        InitDatabase()
+
+        /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        // Configure functional URLs map [Method][Url] = func()
+        functionalURIs := map[string]map[string]interface{}{
+                "GET": {
+                        "/" + functionalPath + "/login":              HandleLogin,
+                        "/" + functionalPath + "/logout":             HandleLogout,
+                        "/" + functionalPath + "/register":           HandleRegister,
+                        "/" + functionalPath + "/forgot":             HandleForgotPassword,
+                        "/" + functionalPath + "/confirmemail":       HandleConfirmEmail,
+                        "/" + functionalPath + "/confirmcode":        HandleConfirmEmailCode,
+                        "/" + functionalPath + "/resetpassword":      HandlePasswordResetCode,
+                        "/" + functionalPath + "/resendconfirmation": HandleResendConfirmation,
+                        "/" + functionalPath + "/usernametaken":      HandleIsUsernameTaken,
+                        "/" + functionalPath + "/addmfa":             HandleAddMFA,
+                },
+                "POST": {
+                        "/" + functionalPath + "/submit/register":     HandleSubRegister,
+                        "/" + functionalPath + "/submit/login":        HandleSubLogin,
+                        "/" + functionalPath + "/submit/resetrequest": HandleSubResetRequest,
+                        "/" + functionalPath + "/submit/reset":        HandleSubReset,
+                        "/" + functionalPath + "/submit/mfa":          HandleSubOTP,
+                        "/" + functionalPath + "/submit/validatemfa":  HandleSubMFAValidate,
+                },
+        }
+
+        url, err := url.Parse("http://" + backendServerAddr + ":" + backendServerPort) // Validate backend URL
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">formTemplate, err = template.ParseFiles("assets/form.html") // Preload form page template into memory
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">emailTemplate, err = template.ParseFiles("assets/email.html") // Preload email template into memory
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+
+        <span class="cov0" title="0">proxy := httputil.NewSingleHostReverseProxy(url)
+        staticFiles := http.StripPrefix("/"+functionalPath+"/static/", http.FileServer(http.Dir("./assets/static/")))
+        http.Handle("/"+functionalPath+"/static/", staticFiles)
+
+        http.HandleFunc("/", func(response http.ResponseWriter, request *http.Request) </span><span class="cov0" title="0">{ // Create main listener function
+                handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
+                tokenCookie, tokenError := request.Cookie(sessionCookieName)
+                var validSession bool = false
+                if tokenError == nil </span><span class="cov0" title="0">{
+                        validSession = IsValidSession(tokenCookie.Value)
+                }</span>
+                <span class="cov0" title="0">if handler != nil </span><span class="cov0" title="0">{
+                        handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
+                }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication != "FALSE" </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> if requireEmailConfirm == "TRUE" &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> {
+                        proxy.ServeHTTP(response, request)
+                }</span>
+        })
+
+        <span class="cov0" title="0">server := &amp;http.Server{
+                Addr:              ":" + listenPort,
+                ReadHeaderTimeout: 10 * time.Second,
+        }
+        err = server.ListenAndServe()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+
+func envWithDefault(variableName, defaultString string) string <span class="cov8" title="1">{
+        val := os.Getenv(variableName)
+        if len(val) == 0 </span><span class="cov8" title="1">{
+                return defaultString
+        }</span> else<span class="cov8" title="1"> {
+                return val
+        }</span>
+}
+
+func InitDatabase() <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+        db.SetConnMaxLifetime(time.Minute * 3)
+        _, err = db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NULL,`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_sessions` (`session_token` VARCHAR(64) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`session_token`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_confirmations` (`confirmation_token` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`confirmation_token`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_resets` (`reset_token` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`reset_token`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_mfa` (`mfa_session` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `type` VARCHAR(8) NOT NULL, `token` VARCHAR(6) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`mfa_session`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
