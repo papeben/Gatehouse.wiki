@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/authentication.go (48.3%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (68.5%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
 				
@@ -640,18 +640,18 @@ func GenerateResetToken() string <span class="cov8" title="1">{
         }</span>
 }
 
-func GenerateMfaSessionToken() string <span class="cov0" title="0">{
+func GenerateMfaSessionToken() string <span class="cov8" title="1">{
         newToken := GenerateRandomString(32)
 
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov0" title="0">defer db.Close()
+        <span class="cov8" title="1">defer db.Close()
 
         var userID string
         err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ?", tablePrefix), newToken).Scan(&amp;userID)
-        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return newToken
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
