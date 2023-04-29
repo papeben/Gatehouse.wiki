@@ -55,13 +55,13 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (74.1%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (75.1%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (55.0%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (69.8%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (59.4%)</option>
 				
@@ -405,9 +405,9 @@ func IsValidNewUsername(username string) bool <span class="cov8" title="1">{
                 err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID)
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return true
-                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
-                } else<span class="cov0" title="0"> {
+                } else<span class="cov8" title="1"> {
                         return false
                 }</span>
         }
@@ -564,7 +564,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1166,7 +1166,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         }</span>
 }
 
-func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         err := formTemplate.Execute(response, loginPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
@@ -1181,7 +1181,7 @@ func HandleLogout(response http.ResponseWriter, request *http.Request) <span cla
         }
 }
 
-func HandleForgotPassword(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleForgotPassword(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         err := formTemplate.Execute(response, forgotPasswordPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
@@ -1218,9 +1218,9 @@ func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request)
         }
 }
 
-func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         resetCode := request.URL.Query().Get("c")
-        if resetCode != "" &amp;&amp; IsValidResetCode(resetCode) </span><span class="cov0" title="0">{
+        if resetCode != "" &amp;&amp; IsValidResetCode(resetCode) </span><span class="cov8" title="1">{
                 customResetPage := resetPage
                 customResetPage.FormAction += fmt.Sprintf("?c=%s", resetCode)
                 err := formTemplate.Execute(response, customResetPage)
@@ -1255,11 +1255,11 @@ func HandleResendConfirmation(response http.ResponseWriter, request *http.Reques
         }
 }
 
-func HandleIsUsernameTaken(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
-        if !IsValidNewUsername(request.URL.Query().Get("u")) </span><span class="cov0" title="0">{
+func HandleIsUsernameTaken(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
+        if !IsValidNewUsername(strings.ToLower(request.URL.Query().Get("u"))) </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `Username taken.`)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 response.WriteHeader(200)
                 fmt.Fprint(response, `Username available.`)
         }</span>
@@ -1466,9 +1466,9 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
         }
 }
 
-func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         email := request.FormValue("email")
-        if ResetPasswordRequest(email) </span><span class="cov0" title="0">{
+        if ResetPasswordRequest(email) </span><span class="cov8" title="1">{
                 err := formTemplate.Execute(response, resetSentPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -1481,36 +1481,36 @@ func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) 
         }
 }
 
-func HandleSubReset(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleSubReset(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         code := request.URL.Query().Get("c")
         password := request.FormValue("password")
         passwordConfirm := request.FormValue("passwordConfirm")
 
-        if code != "" &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov0" title="0">{
+        if code != "" &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov8" title="1">{
                 db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">defer db.Close()
+                <span class="cov8" title="1">defer db.Close()
 
                 var userID string
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
-                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         response.WriteHeader(403)
                         fmt.Fprint(response, `403 - Unauthorized.`)
-                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
-                } else<span class="cov0" title="0"> {
+                } else<span class="cov8" title="1"> {
                         _, err = db.Exec(fmt.Sprintf("UPDATE %s_resets INNER JOIN %s_accounts ON user_id = id SET password = ?, used = 1 WHERE reset_token = ?", tablePrefix, tablePrefix), HashPassword(password), code)
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
-                        <span class="cov0" title="0">err := formTemplate.Execute(response, resetSuccessPage)
+                        <span class="cov8" title="1">err := formTemplate.Execute(response, resetSuccessPage)
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
                 }
-        } else<span class="cov0" title="0"> {
+        } else<span class="cov8" title="1"> {
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid request.`)
         }</span>
