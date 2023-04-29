@@ -55,15 +55,15 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (48.3%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (62.7%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/handlers.go (0.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (42.7%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (49.3%)</option>
 				
 				</select>
 			</div>
@@ -169,19 +169,19 @@ func ConfirmEmailCode(code string) bool <span class="cov8" title="1">{
         }
 }
 
-func SendEmailConfirmationCode(userID string, email string, username string) <span class="cov0" title="0">{
+func SendEmailConfirmationCode(userID string, email string, username string) <span class="cov8" title="1">{
         code := GenerateEmailConfirmationToken()
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov0" title="0">defer db.Close()
+        <span class="cov8" title="1">defer db.Close()
         _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_confirmations (confirmation_token, user_id) VALUES (?, ?)", tablePrefix), code, userID)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
 
-        <span class="cov0" title="0">var body bytes.Buffer
+        <span class="cov8" title="1">var body bytes.Buffer
         err = emailTemplate.Execute(&amp;body, struct {
                 Title    string
                 Username string
@@ -202,7 +202,7 @@ func SendEmailConfirmationCode(userID string, email string, username string) <sp
         }
 
         // Email code
-        <span class="cov0" title="0">err = sendMail(email, "Confirm your Email Address", body.String())
+        <span class="cov8" title="1">err = sendMail(email, "Confirm your Email Address", body.String())
         if err != nil </span><span class="cov0" title="0">{
                 fmt.Println(err)
                 fmt.Println("Error sending email to " + email + ". Placing link below:")
@@ -293,23 +293,23 @@ func sendMail(to string, subject string, body string) error <span class="cov8" t
         <span class="cov8" title="1">return nil</span>
 }
 
-func ResetPasswordRequest(email string) bool <span class="cov0" title="0">{
+func ResetPasswordRequest(email string) bool <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov0" title="0">defer db.Close()
+        <span class="cov8" title="1">defer db.Close()
 
         var userID string
         var username string
         err = db.QueryRow(fmt.Sprintf("SELECT id, username FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID, &amp;username)
-        if err != nil </span><span class="cov0" title="0">{
-                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
+                if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return false
                 }</span> else<span class="cov0" title="0"> {
                         panic(err)</span>
                 }
-        } else<span class="cov0" title="0"> {
+        } else<span class="cov8" title="1"> {
                 // Reset password
                 resetCode := GenerateResetToken()
                 _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_resets (user_id, reset_token) VALUES (?, ?)", tablePrefix), userID, resetCode)
@@ -317,7 +317,7 @@ func ResetPasswordRequest(email string) bool <span class="cov0" title="0">{
                         panic(err)</span>
                 }
 
-                <span class="cov0" title="0">var body bytes.Buffer
+                <span class="cov8" title="1">var body bytes.Buffer
                 err = emailTemplate.Execute(&amp;body, struct {
                         Title    string
                         Username string
@@ -337,13 +337,13 @@ func ResetPasswordRequest(email string) bool <span class="cov0" title="0">{
                         panic(err)</span>
                 }
 
-                <span class="cov0" title="0">err := sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                <span class="cov8" title="1">err := sendMail(strings.ToLower(email), "Password Reset Request", body.String())
                 if err != nil </span><span class="cov0" title="0">{
                         fmt.Println(err)
                         fmt.Println("Error sending email to " + email + ". Placing link below:")
                         fmt.Println(webDomain + "/" + functionalPath + "/resetpassword?c=" + resetCode)
                 }</span>
-                <span class="cov0" title="0">return true</span>
+                <span class="cov8" title="1">return true</span>
         }
 }
 
@@ -564,7 +564,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1737,14 +1737,14 @@ func listContains(s []string, str string) bool <span class="cov8" title="1">{
         <span class="cov8" title="1">return false</span>
 }
 
-func LoadTemplates() <span class="cov0" title="0">{
+func LoadTemplates() <span class="cov8" title="1">{
         var err error
         formTemplate, err = template.ParseFiles("assets/form.html") // Preload form page template into memory
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
 
-        <span class="cov0" title="0">emailTemplate, err = template.ParseFiles("assets/email.html") // Preload email template into memory
+        <span class="cov8" title="1">emailTemplate, err = template.ParseFiles("assets/email.html") // Preload email template into memory
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
