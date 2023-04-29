@@ -55,13 +55,13 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (67.2%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (74.1%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (51.8%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (55.0%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (59.4%)</option>
 				
@@ -365,28 +365,28 @@ func IsValidResetCode(code string) bool <span class="cov8" title="1">{
         }</span>
 }
 
-func ResendConfirmationEmail(sessionToken string) bool <span class="cov0" title="0">{
+func ResendConfirmationEmail(sessionToken string) bool <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov0" title="0">defer db.Close()
+        <span class="cov8" title="1">defer db.Close()
 
         var userID string
         var username string
         var email string
         err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, username FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND email_resent = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;email, &amp;username)
-        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
-        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
-        } else<span class="cov0" title="0"> {
+        } else<span class="cov8" title="1"> {
                 SendEmailConfirmationCode(userID, email, username)
                 _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET email_resent = 1 WHERE id = ?", tablePrefix), userID)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">return true</span>
+                <span class="cov8" title="1">return true</span>
         }
 }
 
@@ -564,7 +564,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1235,18 +1235,19 @@ func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request
         }
 }
 
-func HandleResendConfirmation(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleResendConfirmation(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         tokenCookie, err := request.Cookie(sessionCookieName)
         if err != nil </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
-        }</span> else<span class="cov0" title="0"> if IsValidSession(tokenCookie.Value) &amp;&amp; PendingEmailApproval(tokenCookie.Value) &amp;&amp; ResendConfirmationEmail(tokenCookie.Value) </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if IsValidSession(tokenCookie.Value) &amp;&amp; PendingEmailApproval(tokenCookie.Value) &amp;&amp; ResendConfirmationEmail(tokenCookie.Value) </span><span class="cov8" title="1">{
                 err := formTemplate.Execute(response, resendConfirmationPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-        } else<span class="cov0" title="0"> if IsValidSession(tokenCookie.Value) &amp;&amp; !PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+        } else<span class="cov8" title="1"> if IsValidSession(tokenCookie.Value) &amp;&amp; !PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/", http.StatusSeeOther)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
+                response.WriteHeader(400)
                 err := formTemplate.Execute(response, linkExpired)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -1392,9 +1393,9 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                                         Link     string
                                         AppName  string
                                 }{
-                                        Title:    "MFA Token",
+                                        Title:    "OTP Token",
                                         Username: username,
-                                        Message:  fmt.Sprintf("Your MFA code for %s is: %s", appName, mfaToken),
+                                        Message:  fmt.Sprintf("Your OTP code for %s is: %s", appName, mfaToken),
                                         HasLink:  false,
                                         Link:     "",
                                         AppName:  appName,
@@ -1403,7 +1404,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                                         panic(err)</span>
                                 }
 
-                                <span class="cov8" title="1">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                                <span class="cov8" title="1">err = sendMail(strings.ToLower(email), "Sign In - OTP", body.String())
                                 if err != nil </span><span class="cov0" title="0">{
                                         fmt.Println(err)
                                         fmt.Println("Error sending email to " + email + ". Placing MFA code below:")
