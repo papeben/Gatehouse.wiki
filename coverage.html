@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/authentication.go (47.5%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (69.4%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (68.5%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
 				
@@ -569,7 +569,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1355,72 +1355,65 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
                 }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
-                } else<span class="cov0" title="0"> {
-                        passwordValid := CheckPasswordHash(password, passwordHash)
-                        if !passwordValid </span><span class="cov0" title="0">{
-                                http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
-                        }</span> else<span class="cov0" title="0"> if mfaEnabled == "TRUE" &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
-                                // Begin multifactor session
-                                sessionToken := GenerateMfaSessionToken()
-                                cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
-                                http.SetCookie(response, &amp;cookie)
-                                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                } else<span class="cov0" title="0"> if !CheckPasswordHash(password, passwordHash) </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> if mfaEnabled == "TRUE" &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
+                        // Begin multifactor session
+                        sessionToken := GenerateMfaSessionToken()
+                        cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
+                        http.SetCookie(response, &amp;cookie)
+
+                        if mfaType == "email" </span><span class="cov0" title="0">{
+                                mfaToken := GenerateRandomNumbers(6)
+                                _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, mfaToken)
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
-                                <span class="cov0" title="0">defer db.Close()
+                                <span class="cov0" title="0">var body bytes.Buffer
+                                err = emailTemplate.Execute(&amp;body, struct {
+                                        Title    string
+                                        Username string
+                                        Message  string
+                                        HasLink  bool
+                                        Link     string
+                                        AppName  string
+                                }{
+                                        Title:    "MFA Token",
+                                        Username: username,
+                                        Message:  fmt.Sprintf("Your MFA code for %s is: %s", appName, mfaToken),
+                                        HasLink:  false,
+                                        Link:     "",
+                                        AppName:  appName,
+                                })
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
 
-                                if mfaType == "email" </span><span class="cov0" title="0">{
-                                        mfaToken := GenerateRandomNumbers(6)
-                                        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, mfaToken)
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
-                                        <span class="cov0" title="0">var body bytes.Buffer
-                                        err = emailTemplate.Execute(&amp;body, struct {
-                                                Title    string
-                                                Username string
-                                                Message  string
-                                                HasLink  bool
-                                                Link     string
-                                                AppName  string
-                                        }{
-                                                Title:    "MFA Token",
-                                                Username: username,
-                                                Message:  fmt.Sprintf("Your MFA code for %s is: %s", appName, mfaToken),
-                                                HasLink:  false,
-                                                Link:     "",
-                                                AppName:  appName,
-                                        })
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
+                                <span class="cov0" title="0">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                                if err != nil </span><span class="cov0" title="0">{
+                                        fmt.Println(err)
+                                        fmt.Println("Error sending email to " + email + ". Placing MFA code below:")
+                                        fmt.Println(mfaToken)
+                                }</span>
 
-                                        <span class="cov0" title="0">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                fmt.Println(err)
-                                                fmt.Println("Error sending email to " + email + ". Placing MFA code below:")
-                                                fmt.Println(mfaToken)
-                                        }</span>
-
-                                        <span class="cov0" title="0">err = formTemplate.Execute(response, mfaEmailPage)
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
-                                } else<span class="cov0" title="0"> {
-                                        _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, "")
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
-                                        <span class="cov0" title="0">err = formTemplate.Execute(response, mfaTokenPage)
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
+                                <span class="cov0" title="0">err = formTemplate.Execute(response, mfaEmailPage)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
                                 }
                         } else<span class="cov0" title="0"> {
-                                AuthenticateRequestor(response, request, userID)
-                        }</span>
-                }
+                                _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, "")
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                                <span class="cov0" title="0">err = formTemplate.Execute(response, mfaTokenPage)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                        }
+                } else<span class="cov0" title="0"> {
+                        AuthenticateRequestor(response, request, userID)
+                }</span>
+
         }
 }
 
