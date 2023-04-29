@@ -57,13 +57,13 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/authentication.go (62.7%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/handlers.go (0.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (49.3%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (57.8%)</option>
 				
 				</select>
 			</div>
@@ -564,7 +564,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1148,6 +1148,24 @@ import (
         "github.com/skip2/go-qrcode"
 )
 
+func HandleMain(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{ // Create main listener function
+        handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
+        tokenCookie, tokenError := request.Cookie(sessionCookieName)
+        var validSession bool = false
+        if tokenError == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(tokenCookie.Value)
+        }</span>
+        <span class="cov0" title="0">if handler != nil </span><span class="cov0" title="0">{
+                handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
+        }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                proxy.ServeHTTP(response, request)
+        }</span>
+}
+
 func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
         err := formTemplate.Execute(response, loginPage)
         if err != nil </span><span class="cov0" title="0">{
@@ -1595,7 +1613,6 @@ import (
         "net/http/httputil"
         "net/url"
         "os"
-        "path"
         "strings"
         "time"
 
@@ -1632,65 +1649,25 @@ var (
         webDomain             string = envWithDefault("WEB_DOMAIN", "http://localhost:8080")
         formTemplate          *template.Template
         emailTemplate         *template.Template
+        functionalURIs        map[string]map[string]interface{}
+        proxy                 *httputil.ReverseProxy
 )
 
 func main() <span class="cov0" title="0">{
         InitDatabase()
         LoadTemplates()
-
-        /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-        // Configure functional URLs map [Method][Url] = func()
-        functionalURIs := map[string]map[string]interface{}{
-                "GET": {
-                        "/" + functionalPath + "/login":              HandleLogin,
-                        "/" + functionalPath + "/logout":             HandleLogout,
-                        "/" + functionalPath + "/register":           HandleRegister,
-                        "/" + functionalPath + "/forgot":             HandleForgotPassword,
-                        "/" + functionalPath + "/confirmemail":       HandleConfirmEmail,
-                        "/" + functionalPath + "/confirmcode":        HandleConfirmEmailCode,
-                        "/" + functionalPath + "/resetpassword":      HandlePasswordResetCode,
-                        "/" + functionalPath + "/resendconfirmation": HandleResendConfirmation,
-                        "/" + functionalPath + "/usernametaken":      HandleIsUsernameTaken,
-                        "/" + functionalPath + "/addmfa":             HandleAddMFA,
-                },
-                "POST": {
-                        "/" + functionalPath + "/submit/register":     HandleSubRegister,
-                        "/" + functionalPath + "/submit/login":        HandleSubLogin,
-                        "/" + functionalPath + "/submit/resetrequest": HandleSubResetRequest,
-                        "/" + functionalPath + "/submit/reset":        HandleSubReset,
-                        "/" + functionalPath + "/submit/mfa":          HandleSubOTP,
-                        "/" + functionalPath + "/submit/validatemfa":  HandleSubMFAValidate,
-                },
-        }
+        LoadFuncionalURIs()
 
         url, err := url.Parse("http://" + backendServerAddr + ":" + backendServerPort) // Validate backend URL
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-
-        <span class="cov0" title="0">proxy := httputil.NewSingleHostReverseProxy(url)
+        <span class="cov0" title="0">proxy = httputil.NewSingleHostReverseProxy(url)
         staticFiles := http.StripPrefix("/"+functionalPath+"/static/", http.FileServer(http.Dir("./assets/static/")))
-        http.Handle("/"+functionalPath+"/static/", staticFiles)
+        http.Handle("/"+functionalPath+"/static/", staticFiles) // If /gatehouse/static, use static assets
+        http.HandleFunc("/", HandleMain)
 
-        http.HandleFunc("/", func(response http.ResponseWriter, request *http.Request) </span><span class="cov0" title="0">{ // Create main listener function
-                handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
-                tokenCookie, tokenError := request.Cookie(sessionCookieName)
-                var validSession bool = false
-                if tokenError == nil </span><span class="cov0" title="0">{
-                        validSession = IsValidSession(tokenCookie.Value)
-                }</span>
-                <span class="cov0" title="0">if handler != nil </span><span class="cov0" title="0">{
-                        handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-                }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov0" title="0">{
-                        http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
-                        http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> {
-                        proxy.ServeHTTP(response, request)
-                }</span>
-        })
-
-        <span class="cov0" title="0">server := &amp;http.Server{
+        server := &amp;http.Server{
                 Addr:              ":" + listenPort,
                 ReadHeaderTimeout: 10 * time.Second,
         }
@@ -1749,6 +1726,31 @@ func LoadTemplates() <span class="cov8" title="1">{
                 panic(err)</span>
         }
 }
+
+func LoadFuncionalURIs() <span class="cov0" title="0">{
+        functionalURIs = map[string]map[string]interface{}{
+                "GET": {
+                        "/" + functionalPath + "/login":              HandleLogin,
+                        "/" + functionalPath + "/logout":             HandleLogout,
+                        "/" + functionalPath + "/register":           HandleRegister,
+                        "/" + functionalPath + "/forgot":             HandleForgotPassword,
+                        "/" + functionalPath + "/confirmemail":       HandleConfirmEmail,
+                        "/" + functionalPath + "/confirmcode":        HandleConfirmEmailCode,
+                        "/" + functionalPath + "/resetpassword":      HandlePasswordResetCode,
+                        "/" + functionalPath + "/resendconfirmation": HandleResendConfirmation,
+                        "/" + functionalPath + "/usernametaken":      HandleIsUsernameTaken,
+                        "/" + functionalPath + "/addmfa":             HandleAddMFA,
+                },
+                "POST": {
+                        "/" + functionalPath + "/submit/register":     HandleSubRegister,
+                        "/" + functionalPath + "/submit/login":        HandleSubLogin,
+                        "/" + functionalPath + "/submit/resetrequest": HandleSubResetRequest,
+                        "/" + functionalPath + "/submit/reset":        HandleSubReset,
+                        "/" + functionalPath + "/submit/mfa":          HandleSubOTP,
+                        "/" + functionalPath + "/submit/validatemfa":  HandleSubMFAValidate,
+                },
+        }
+}</span>
 
 func InitDatabase() <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
