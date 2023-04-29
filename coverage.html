@@ -55,15 +55,15 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (62.7%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (67.2%)</option>
 				
 				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (87.5%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (0.0%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (28.5%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (57.8%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (59.4%)</option>
 				
 				</select>
 			</div>
@@ -91,21 +91,21 @@ import (
         "unicode"
 )
 
-func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, userID string) <span class="cov0" title="0">{
+func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, userID string) <span class="cov8" title="1">{
         token := GenerateSessionToken()
 
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov0" title="0">defer db.Close()
+        <span class="cov8" title="1">defer db.Close()
 
         _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
 
-        <span class="cov0" title="0">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
+        <span class="cov8" title="1">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
         http.SetCookie(response, &amp;cookie)
         http.Redirect(response, request, "/", http.StatusSeeOther)</span>
 }
@@ -1148,16 +1148,16 @@ import (
         "github.com/skip2/go-qrcode"
 )
 
-func HandleMain(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{ // Create main listener function
+func HandleMain(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{ // Create main listener function
         handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
         tokenCookie, tokenError := request.Cookie(sessionCookieName)
         var validSession bool = false
         if tokenError == nil </span><span class="cov0" title="0">{
                 validSession = IsValidSession(tokenCookie.Value)
         }</span>
-        <span class="cov0" title="0">if handler != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if handler != nil </span><span class="cov8" title="1">{
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-        }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov8" title="1">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
@@ -1173,7 +1173,7 @@ func HandleLogin(response http.ResponseWriter, request *http.Request) <span clas
         }
 }
 
-func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
         err := formTemplate.Execute(response, logoutPage)
         if err != nil </span><span class="cov0" title="0">{
@@ -1195,21 +1195,22 @@ func HandleConfirmEmail(response http.ResponseWriter, request *http.Request) <sp
         }
 }
 
-func HandleRegister(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleRegister(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         err := formTemplate.Execute(response, registrationPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
 }
 
-func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         emailCode := request.URL.Query().Get("c")
-        if ConfirmEmailCode(emailCode) </span><span class="cov0" title="0">{
+        if ConfirmEmailCode(emailCode) </span><span class="cov8" title="1">{
                 err := formTemplate.Execute(response, confirmedEmailPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-        } else<span class="cov0" title="0"> {
+        } else<span class="cov8" title="1"> {
+                response.WriteHeader(400)
                 err := formTemplate.Execute(response, linkExpired)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -1343,7 +1344,7 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
 //////////////////////////////////////////////////////////////////////////////
 // Form Submissions
 
-func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         var (
                 username       string = strings.ToLower(request.FormValue("username"))
                 password       string = request.FormValue("password")
@@ -1356,33 +1357,33 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
         if username == "" || password == "" </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid registration details.`)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">defer db.Close()
+                <span class="cov8" title="1">defer db.Close()
 
                 err = db.QueryRow(fmt.Sprintf("SELECT id, email, email_confirmed, password, mfa_type FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID, &amp;email, &amp;emailConfirmed, &amp;passwordHash, &amp;mfaType)
                 if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
-                } else<span class="cov0" title="0"> if !CheckPasswordHash(password, passwordHash) </span><span class="cov0" title="0">{
+                } else<span class="cov8" title="1"> if !CheckPasswordHash(password, passwordHash) </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if mfaEnabled &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
+                }</span> else<span class="cov8" title="1"> if mfaEnabled &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov8" title="1">{
                         // Begin multifactor session
                         sessionToken := GenerateMfaSessionToken()
                         cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
                         http.SetCookie(response, &amp;cookie)
 
-                        if mfaType == "email" </span><span class="cov0" title="0">{
+                        if mfaType == "email" </span><span class="cov8" title="1">{
                                 mfaToken := GenerateRandomNumbers(6)
                                 _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, mfaToken)
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
-                                <span class="cov0" title="0">var body bytes.Buffer
+                                <span class="cov8" title="1">var body bytes.Buffer
                                 err = emailTemplate.Execute(&amp;body, struct {
                                         Title    string
                                         Username string
@@ -1402,14 +1403,14 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                                         panic(err)</span>
                                 }
 
-                                <span class="cov0" title="0">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
+                                <span class="cov8" title="1">err = sendMail(strings.ToLower(email), "Password Reset Request", body.String())
                                 if err != nil </span><span class="cov0" title="0">{
                                         fmt.Println(err)
                                         fmt.Println("Error sending email to " + email + ". Placing MFA code below:")
                                         fmt.Println(mfaToken)
                                 }</span>
 
-                                <span class="cov0" title="0">err = formTemplate.Execute(response, mfaEmailPage)
+                                <span class="cov8" title="1">err = formTemplate.Execute(response, mfaEmailPage)
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
@@ -1430,29 +1431,38 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
         }
 }
 
-func HandleSubRegister(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleSubRegister(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         username := strings.ToLower(request.FormValue("newUsername"))
         email := strings.ToLower(request.FormValue("email"))
         password := request.FormValue("password")
         passwordConfirm := request.FormValue("passwordConfirm")
 
-        if IsValidNewUsername(username) &amp;&amp; IsValidNewEmail(email) &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov0" title="0">{ // Test registration input validity
+        if !IsValidNewUsername(username) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid Username.`)
+        }</span> else<span class="cov8" title="1"> if !IsValidNewEmail(email) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid email.`)
+        }</span> else<span class="cov8" title="1"> if !IsValidPassword(password) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid Password.`)
+        }</span> else<span class="cov8" title="1"> if password != passwordConfirm </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Passwords did not match.`)
+        }</span> else<span class="cov8" title="1"> {
                 db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">defer db.Close()
+                <span class="cov8" title="1">defer db.Close()
                 userID := GenerateUserID()
                 _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_accounts (id, username, email, password) VALUES (?, ?, ?, ?)", tablePrefix), userID, username, email, HashPassword(password))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">SendEmailConfirmationCode(userID, email, username)
+                <span class="cov8" title="1">SendEmailConfirmationCode(userID, email, username)
                 AuthenticateRequestor(response, request, userID)</span>
-        } else<span class="cov0" title="0"> {
-                response.WriteHeader(400)
-                fmt.Fprint(response, `400 - Invalid registration details.`)
-        }</span>
+        }
 }
 
 func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
@@ -1505,12 +1515,12 @@ func HandleSubReset(response http.ResponseWriter, request *http.Request) <span c
         }</span>
 }
 
-func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         var (
                 otpInput       string = request.FormValue("token")
                 mfaType        string
                 mfaStoredToken string
-                mfaSecret      string
+                mfaSecret      *string
                 userID         string
         )
         mfaSession, err := request.Cookie(mfaCookieName)
@@ -1518,23 +1528,23 @@ func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span cla
         if err != nil </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `Invalid request.`)
-        }</span> else<span class="cov0" title="0"> {
+        }</span> else<span class="cov8" title="1"> {
                 db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov0" title="0">defer db.Close()
+                <span class="cov8" title="1">defer db.Close()
 
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
-                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                } else<span class="cov8" title="1"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                         response.WriteHeader(400)
                         fmt.Fprint(response, `Invalid request.`)
-                }</span> else<span class="cov0" title="0"> if mfaType == "email" &amp;&amp; mfaStoredToken == otpInput </span><span class="cov0" title="0">{
+                }</span> else<span class="cov8" title="1"> if mfaType == "email" &amp;&amp; mfaStoredToken == otpInput </span><span class="cov8" title="1">{
                         AuthenticateRequestor(response, request, userID)
                 }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
-                        otp, _ := GenerateOTP(mfaSecret, 30)
+                        otp, _ := GenerateOTP(*mfaSecret, 30)
                         if otp == otpInput </span><span class="cov0" title="0">{
                                 AuthenticateRequestor(response, request, userID)
                         }</span> else<span class="cov0" title="0"> {
@@ -1544,7 +1554,7 @@ func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span cla
                         http.Redirect(response, request, "/"+functionalPath+"/login?error=invalid", http.StatusSeeOther)
                 }</span>
 
-                <span class="cov0" title="0">_, err = db.Exec(fmt.Sprintf("UPDATE %s_mfa SET used = 1 WHERE mfa_session = ?", tablePrefix), mfaSession.Value)
+                <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("UPDATE %s_mfa SET used = 1 WHERE mfa_session = ?", tablePrefix), mfaSession.Value)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -1727,7 +1737,7 @@ func LoadTemplates() <span class="cov8" title="1">{
         }
 }
 
-func LoadFuncionalURIs() <span class="cov0" title="0">{
+func LoadFuncionalURIs() <span class="cov8" title="1">{
         functionalURIs = map[string]map[string]interface{}{
                 "GET": {
                         "/" + functionalPath + "/login":              HandleLogin,
