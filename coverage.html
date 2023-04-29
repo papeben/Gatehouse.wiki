@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (47.5%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/authentication.go (48.3%)</option>
 				
 				<option value="file1">github.com/papeben/Gatehouse/crypto.go (68.5%)</option>
 				
@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/handlers.go (0.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (34.5%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (32.9%)</option>
 				
 				</select>
 			</div>
@@ -215,15 +215,10 @@ func sendMail(to string, subject string, body string) error <span class="cov8" t
         var err error
 
         // Create a custom tls.Config with InsecureSkipVerify set to true
-        if smtpTLS == "TRUE" </span><span class="cov0" title="0">{
-                // Use TLS encryption
-                insecureSkipVerify := false
-                if smtpTLSSkipVerify != "FALSE" </span><span class="cov0" title="0">{
-                        insecureSkipVerify = true
-                }</span>
+        if smtpTLS </span><span class="cov0" title="0">{
                 /* #nosec G402 */
-                <span class="cov0" title="0">tlsConfig := &amp;tls.Config{
-                        InsecureSkipVerify: insecureSkipVerify,
+                tlsConfig := &amp;tls.Config{
+                        InsecureSkipVerify: smtpTLSSkipVerify,
                         ServerName:         smtpHost,
                 }
                 conn, err := tls.Dial("tcp", smtpHost+":"+smtpPort, tlsConfig)
@@ -1357,7 +1352,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                         panic(err)</span>
                 } else<span class="cov0" title="0"> if !CheckPasswordHash(password, passwordHash) </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if mfaEnabled == "TRUE" &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
+                }</span> else<span class="cov0" title="0"> if mfaEnabled &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov0" title="0">{
                         // Begin multifactor session
                         sessionToken := GenerateMfaSessionToken()
                         cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
@@ -1512,12 +1507,7 @@ func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span cla
                 }
                 <span class="cov0" title="0">defer db.Close()
 
-                _, err = db.Exec(fmt.Sprintf("UPDATE %s_mfa SET used = 1 WHERE mfa_session = ?", tablePrefix), mfaSession.Value)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-
-                <span class="cov0" title="0">err = db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
                 } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
@@ -1535,6 +1525,11 @@ func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span cla
                 } else<span class="cov0" title="0"> {
                         http.Redirect(response, request, "/"+functionalPath+"/login?error=invalid", http.StatusSeeOther)
                 }</span>
+
+                <span class="cov0" title="0">_, err = db.Exec(fmt.Sprintf("UPDATE %s_mfa SET used = 1 WHERE mfa_session = ?", tablePrefix), mfaSession.Value)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
         }
 }
 
@@ -1624,15 +1619,15 @@ var (
         tablePrefix           string = envWithDefault("TABLE_PREFIX", "gatehouse")
         sessionCookieName     string = envWithDefault("SESSION_COOKIE", "gatehouse-session")
         mfaCookieName         string = envWithDefault("SESSION_COOKIE", "gatehouse-mfa")
-        requireAuthentication string = envWithDefault("REQUIRE_AUTH", "TRUE")
-        requireEmailConfirm   string = envWithDefault("REQUIRE_EMAIL_CONFIRM", "TRUE")
-        mfaEnabled            string = envWithDefault("MFA_ENABLED", "TRUE")
+        requireAuthentication bool   = envWithDefaultBool("REQUIRE_AUTH", true)
+        requireEmailConfirm   bool   = envWithDefaultBool("REQUIRE_EMAIL_CONFIRM", true)
+        mfaEnabled            bool   = envWithDefaultBool("MFA_ENABLED", true)
         smtpHost              string = envWithDefault("SMTP_HOST", "127.0.0.1")
         smtpPort              string = envWithDefault("SMTP_PORT", "25")
         smtpUser              string = envWithDefault("SMTP_USER", "")
         smtpPass              string = envWithDefault("SMTP_PASS", "")
-        smtpTLS               string = envWithDefault("SMTP_TLS", "FALSE")
-        smtpTLSSkipVerify     string = envWithDefault("SMTP_TLS", "FALSE")
+        smtpTLS               bool   = envWithDefaultBool("SMTP_TLS", false)
+        smtpTLSSkipVerify     bool   = envWithDefaultBool("SMTP_TLS_SKIP", false)
         senderAddress         string = envWithDefault("MAIL_ADDRESS", "gatehouse@mydomain.local")
         webDomain             string = envWithDefault("WEB_DOMAIN", "http://localhost:8080")
         formTemplate          *template.Template
@@ -1695,9 +1690,9 @@ func main() <span class="cov0" title="0">{
                 }</span>
                 <span class="cov0" title="0">if handler != nil </span><span class="cov0" title="0">{
                         handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-                }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication != "FALSE" </span><span class="cov0" title="0">{
+                }</span> else<span class="cov0" title="0"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if requireEmailConfirm == "TRUE" &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                }</span> else<span class="cov0" title="0"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
                         http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
                 }</span> else<span class="cov0" title="0"> {
                         proxy.ServeHTTP(response, request)
@@ -1714,13 +1709,41 @@ func main() <span class="cov0" title="0">{
         }
 }
 
-func envWithDefault(variableName, defaultString string) string <span class="cov8" title="1">{
+func envWithDefault(variableName string, defaultString string) string <span class="cov8" title="1">{
         val := os.Getenv(variableName)
         if len(val) == 0 </span><span class="cov8" title="1">{
                 return defaultString
         }</span> else<span class="cov8" title="1"> {
                 return val
         }</span>
+}
+
+func envWithDefaultBool(variableName string, defaultBool bool) bool <span class="cov8" title="1">{
+        var (
+                trueValues  []string = []string{"true", "yes"}
+                falseValues []string = []string{"false", "no"}
+        )
+        val := os.Getenv(variableName)
+        if len(val) == 0 </span><span class="cov8" title="1">{
+                return defaultBool
+        }</span> else<span class="cov0" title="0"> if listContains(trueValues, strings.ToLower(val)) </span><span class="cov0" title="0">{
+                return true
+        }</span> else<span class="cov0" title="0"> if listContains(falseValues, strings.ToLower(val)) </span><span class="cov0" title="0">{
+                return false
+        }</span> else<span class="cov0" title="0"> {
+                fmt.Printf("Invalid true/false value set for %s\n", variableName)
+                os.Exit(1)
+                return false
+        }</span>
+}
+
+func listContains(s []string, str string) bool <span class="cov0" title="0">{
+        for _, v := range s </span><span class="cov0" title="0">{
+                if v == str </span><span class="cov0" title="0">{
+                        return true
+                }</span>
+        }
+        <span class="cov0" title="0">return false</span>
 }
 
 func InitDatabase() <span class="cov8" title="1">{
