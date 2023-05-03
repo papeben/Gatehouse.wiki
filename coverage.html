@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (69.8%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (72.1%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (59.4%)</option>
 				
@@ -1438,13 +1438,13 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
         password := request.FormValue("password")
         passwordConfirm := request.FormValue("passwordConfirm")
 
-        if !IsValidNewUsername(username) </span><span class="cov0" title="0">{
+        if !IsValidNewUsername(username) </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid Username.`)
-        }</span> else<span class="cov8" title="1"> if !IsValidNewEmail(email) </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if !IsValidNewEmail(email) </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid email.`)
-        }</span> else<span class="cov8" title="1"> if !IsValidPassword(password) </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if !IsValidPassword(password) </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid Password.`)
         }</span> else<span class="cov8" title="1"> if password != passwordConfirm </span><span class="cov0" title="0">{
