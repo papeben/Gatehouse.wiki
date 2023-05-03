@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/handlers.go (72.1%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (54.3%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (55.1%)</option>
 				
 				</select>
 			</div>
@@ -1769,9 +1769,9 @@ func InitDatabase(n int) <span class="cov8" title="1">{
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
-        <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", mysqlDatabase))
+        <span class="cov8" title="1">defer db.Close()
+        _, err = db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
-                db.Close()
                 if n &gt; 1 </span><span class="cov0" title="0">{
                         fmt.Println("Failed to connect to database! Trying again in 5 seconds...")
                         time.Sleep(5 * time.Second)
@@ -1803,7 +1803,6 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
-                <span class="cov8" title="1">db.Close()</span>
         }
 }
 </pre>
