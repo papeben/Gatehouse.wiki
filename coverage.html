@@ -61,9 +61,9 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (72.1%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (66.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (55.1%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
 				</select>
 			</div>
@@ -1086,10 +1086,10 @@ var (
                 functionalPath,
         }
 
-        criticalActionAuthPage GatehouseForm = GatehouseForm{ // Define forgot password page
+        elevateSessionPage GatehouseForm = GatehouseForm{ // Define forgot password page
                 appName + " - Reauthenticate",
                 "Confirm Password",
-                "/" + functionalPath + "/submit/criticalauth",
+                "/" + functionalPath + "/submit/elevate",
                 "POST",
                 []GatehouseFormElement{
                         FormCreateDivider(),
@@ -1338,6 +1338,35 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
+                }
+        }
+}
+
+func HandleElevateSession(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        validSession := false
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">var validTargets []string = []string{"removemfa"}
+        target := request.URL.Query().Get("t")
+
+        if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if target == "" </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprintf(response, "Target required.")
+        }</span> else<span class="cov0" title="0"> if !listContains(validTargets, target) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprintf(response, "Invalid target.")
+        }</span> else<span class="cov0" title="0"> {
+                var editedPage GatehouseForm = elevateSessionPage
+                editedPage.FormAction = path.Join("/", functionalPath, fmt.Sprintf("/submit/elevate?t=%s", target))
+                err := formTemplate.Execute(response, editedPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
                 }
         }
 }
@@ -1752,6 +1781,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/resendconfirmation": HandleResendConfirmation,
                         "/" + functionalPath + "/usernametaken":      HandleIsUsernameTaken,
                         "/" + functionalPath + "/addmfa":             HandleAddMFA,
+                        "/" + functionalPath + "/elevate":            HandleElevateSession,
                 },
                 "POST": {
                         "/" + functionalPath + "/submit/register":     HandleSubRegister,
@@ -1800,6 +1830,10 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                         panic(err)</span>
                 }
                 <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_mfa` (`mfa_session` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `type` VARCHAR(8) NOT NULL, `token` VARCHAR(6) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`mfa_session`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_elevated` (`session_token` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`session_token`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
