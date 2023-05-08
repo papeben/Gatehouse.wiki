@@ -136,7 +136,7 @@ func IsValidCriticalSession(sessionToken string) bool <span class="cov0" title="
         <span class="cov0" title="0">defer db.Close()
 
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 1", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 1 AND created &gt; NOW() - INTERVAL 1 HOUR", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
