@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (52.4%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (52.0%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.1%)</option>
 				
@@ -1779,6 +1779,7 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
         var (
                 validSession         bool = false
                 validCriticalSession bool = false
+                mfaType              string
                 sessionUserID        string
                 criticalUserID       string
         )
@@ -1805,7 +1806,7 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
                 }
                 <span class="cov0" title="0">defer db.Close()
 
-                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;sessionUserID)
+                err = db.QueryRow(fmt.Sprintf("SELECT id, mfa_type FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;sessionUserID, &amp;mfaType)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -1817,6 +1818,9 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
                 <span class="cov0" title="0">if sessionUserID != criticalUserID </span><span class="cov0" title="0">{
                         response.WriteHeader(500)
                         fmt.Fprint(response, `Undefined error.`)
+                }</span> else<span class="cov0" title="0"> if mfaType != "token" </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `MFA Device not registered`)
                 }</span> else<span class="cov0" title="0"> {
                         _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET mfa_type = 'email', mfa_secret = NULL WHERE id = ?", tablePrefix), sessionUserID)
                         if err != nil </span><span class="cov0" title="0">{
