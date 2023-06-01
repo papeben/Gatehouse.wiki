@@ -57,13 +57,13 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/authentication.go (71.2%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (52.0%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (50.5%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (55.1%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
 				</select>
 			</div>
@@ -582,7 +582,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1452,6 +1452,41 @@ func HandleRemoveMFA(response http.ResponseWriter, request *http.Request) <span 
         }
 }
 
+func HandleManage(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession bool = false
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                var dashboardPage GatehouseForm = GatehouseForm{ // Define login page
+                        appName + " - Manage Account",
+                        "Manage Account",
+                        "/",
+                        "GET",
+                        []GatehouseFormElement{
+                                FormCreateDivider(),
+                                FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Configure MFA"),
+                                FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email"),
+                                FormCreateDivider(),
+                                FormCreateButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
+                        },
+                        []OIDCButton{},
+                        functionalPath,
+                }
+                err := dashTemplate.Execute(response, dashboardPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
 //////////////////////////////////////////////////////////////////////////////
 // Form Submissions
 
@@ -1882,6 +1917,7 @@ var (
         webDomain             string = envWithDefault("WEB_DOMAIN", "http://localhost:8080")
         formTemplate          *template.Template
         emailTemplate         *template.Template
+        dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
 )
@@ -1958,6 +1994,11 @@ func LoadTemplates() <span class="cov8" title="1">{
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
+
+        <span class="cov8" title="1">dashTemplate, err = template.ParseFiles("assets/dashboard.html") // Preload email template into memory
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
 }
 
 func LoadFuncionalURIs() <span class="cov8" title="1">{
@@ -1975,6 +2016,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/addmfa":             HandleAddMFA,
                         "/" + functionalPath + "/removemfa":          HandleRemoveMFA,
                         "/" + functionalPath + "/elevate":            HandleElevateSession,
+                        "/" + functionalPath + "/manage":             HandleManage,
                 },
                 "POST": {
                         "/" + functionalPath + "/submit/register":     HandleSubRegister,
