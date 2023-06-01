@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (50.5%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (48.4%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
@@ -1465,22 +1465,52 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
         <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                var dashboardPage GatehouseForm = GatehouseForm{ // Define login page
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                var (
+                        userID         string = ""
+                        email          string = ""
+                        emailConfirmed bool   = false
+                        mfaType        string = ""
+                        dashButtons    []GatehouseFormElement
+                )
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, email_confirmed, mfa_type FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;email, &amp;emailConfirmed, &amp;mfaType)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+
+                <span class="cov0" title="0">if email == "" </span><span class="cov0" title="0">{
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addemail"), "Add Email Address"))
+                }</span> else<span class="cov0" title="0"> {
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email Address"))
+                }</span>
+
+                <span class="cov0" title="0">if mfaType == "email" </span><span class="cov0" title="0">{
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Add MFA Device"))
+                }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "removemfa"), "Remove MFA Device"))
+                }</span>
+
+                <span class="cov0" title="0">dashButtons = append(
+                        dashButtons,
+                        FormCreateDivider(),
+                        FormCreateButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
+                )
+
+                var dashboardPage GatehouseForm = GatehouseForm{
                         appName + " - Manage Account",
                         "Manage Account",
                         "/",
                         "GET",
-                        []GatehouseFormElement{
-                                FormCreateDivider(),
-                                FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Configure MFA"),
-                                FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email"),
-                                FormCreateDivider(),
-                                FormCreateButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
-                        },
+                        dashButtons,
                         []OIDCButton{},
                         functionalPath,
                 }
-                err := dashTemplate.Execute(response, dashboardPage)
+                err = dashTemplate.Execute(response, dashboardPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -2050,7 +2080,7 @@ func InitDatabase(n int) <span class="cov8" title="1">{
         } else<span class="cov8" title="1"> {
                 db.SetConnMaxLifetime(time.Minute * 3)
 
-                _, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NULL,`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+                _, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
