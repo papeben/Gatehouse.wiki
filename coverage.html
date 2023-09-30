@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (46.6%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (43.3%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
@@ -1063,7 +1063,7 @@ var (
                         FormCreateDivider(),
                         FormCreateHint("Enter your new email address:"),
                         FormCreateTextInput("newemail", "name@example.com"),
-                        FormCreateSubmitInput("submit", "Confirm Email"),
+                        FormCreateSubmitInput("submit", "Change Email"),
                         FormCreateDivider(),
                 },
                 []OIDCButton{},
@@ -1944,6 +1944,61 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
                 }
         }
 }
+
+func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession         bool = false
+                validCriticalSession bool = false
+                userID               string
+                username             string
+                email                string
+        )
+
+        email = strings.ToLower(request.FormValue("newemail"))
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if !IsValidNewEmail(email) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid email.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, username FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;username)
+                if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid request.`)
+                }</span> else<span class="cov0" title="0"> {
+                        _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET email = ?, email_confirmed = 0, email_resent = 0 WHERE id = ?", tablePrefix), email, userID)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+
+                <span class="cov0" title="0">SendEmailConfirmationCode(userID, email, username)
+                err = formTemplate.Execute(response, confirmEmailPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
 </pre>
 		
 		<pre class="file" id="file4" style="display: none">package main
@@ -2104,6 +2159,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/submit/validatemfa":  HandleSubMFAValidate,
                         "/" + functionalPath + "/submit/elevate":      HandleSubElevate,
                         "/" + functionalPath + "/submit/removemfa":    HandleSubRemoveMFA,
+                        "/" + functionalPath + "/submit/changeemail":  HandleSubEmailChange,
                 },
         }
 }</span>
