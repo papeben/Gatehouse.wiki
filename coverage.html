@@ -57,11 +57,11 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/authentication.go (71.2%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (48.4%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (46.6%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
@@ -582,7 +582,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1054,6 +1054,22 @@ var (
                 functionalPath,
         }
 
+        emailChangePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Change Your Email",
+                "Change Your Email",
+                "/" + functionalPath + "/submit/changeemail",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Enter your new email address:"),
+                        FormCreateTextInput("newemail", "name@example.com"),
+                        FormCreateSubmitInput("submit", "Confirm Email"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
         mfaEmailPage GatehouseForm = GatehouseForm{ // Define forgot password page
                 appName + " - MFA",
                 "MFA Code Sent",
@@ -1170,6 +1186,7 @@ var (
                 []OIDCButton{},
                 functionalPath,
         }
+
         mfaRemovedPage GatehouseForm = GatehouseForm{ // Define forgot password page
                 appName + " - MFA Removed",
                 "MFA Removed",
@@ -1401,7 +1418,7 @@ func HandleElevateSession(response http.ResponseWriter, request *http.Request) <
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">var validTargets []string = []string{"removemfa"}
+        <span class="cov0" title="0">var validTargets []string = []string{"removemfa", "changeemail"}
         target := request.URL.Query().Get("t")
 
         if !validSession </span><span class="cov0" title="0">{
@@ -1511,6 +1528,35 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                         functionalPath,
                 }
                 err = dashTemplate.Execute(response, dashboardPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandleChangeEmail(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession         bool = false
+                validCriticalSession bool = false
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=changeemail"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, emailChangePage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -1801,7 +1847,7 @@ func HandleSubElevate(response http.ResponseWriter, request *http.Request) <span
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">var validTargets []string = []string{"removemfa"}
+        <span class="cov0" title="0">var validTargets []string = []string{"removemfa", "changeemail"}
         target := request.URL.Query().Get("t")
 
         if !validSession </span><span class="cov0" title="0">{
@@ -2047,6 +2093,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/removemfa":          HandleRemoveMFA,
                         "/" + functionalPath + "/elevate":            HandleElevateSession,
                         "/" + functionalPath + "/manage":             HandleManage,
+                        "/" + functionalPath + "/changeemail":        HandleChangeEmail,
                 },
                 "POST": {
                         "/" + functionalPath + "/submit/register":     HandleSubRegister,
