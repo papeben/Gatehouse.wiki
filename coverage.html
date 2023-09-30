@@ -1501,7 +1501,7 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                 }
 
                 <span class="cov0" title="0">if email == "" </span><span class="cov0" title="0">{
-                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addemail"), "Add Email Address"))
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Add Email Address"))
                 }</span> else<span class="cov0" title="0"> {
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email Address"))
                 }</span>
