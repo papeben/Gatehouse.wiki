@@ -61,9 +61,9 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (39.7%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (40.5%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/main.go (56.0%)</option>
 				
 				</select>
 			</div>
@@ -1895,7 +1895,37 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
-                                <span class="cov8" title="1">err = formTemplate.Execute(response, mfaValidatedPage)
+
+                                <span class="cov8" title="1">var recoveryCodes string = ""
+                                for i := 0; i &lt; 12; i++ </span><span class="cov8" title="1">{
+                                        recoveryCode := GenerateRandomNumbers(8)
+                                        recoveryCodes = recoveryCodes + "&lt;br&gt;" + recoveryCode
+                                        _, err = db.Exec(fmt.Sprintf("INSERT IGNORE INTO %s_recovery (user_id, code) VALUES (?, ?)", tablePrefix), userID, recoveryCode)
+                                        if err != nil </span><span class="cov0" title="0">{
+                                                panic(err)</span>
+                                        }
+                                }
+
+                                <span class="cov8" title="1">var mfaValidatedPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                                        appName + " - MFA Validated",
+                                        "Success",
+                                        "/",
+                                        "GET",
+                                        []GatehouseFormElement{
+                                                FormCreateDivider(),
+                                                FormCreateHint("Your OTP code was validated successfully! You are now able to sign in with your authenticator OTP in the future."),
+                                                FormCreateDivider(),
+                                                FormCreateHint("Your recovery codes:"),
+                                                FormCreateHint(recoveryCodes),
+                                                FormCreateDivider(),
+                                                FormCreateButtonLink("/"+functionalPath+"/manage", "Back to Dashboard"),
+                                                FormCreateDivider(),
+                                        },
+                                        []OIDCButton{},
+                                        functionalPath,
+                                }
+
+                                err = formTemplate.Execute(response, mfaValidatedPage)
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
@@ -2128,12 +2158,12 @@ func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request)
 import (
         "database/sql"
         "fmt"
-        "html/template"
         "net/http"
         "net/http/httputil"
         "net/url"
         "os"
         "strings"
+        "text/template"
         "time"
 
         _ "github.com/go-sql-driver/mysql"
@@ -2325,6 +2355,10 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                         panic(err)</span>
                 }
                 <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_mfa` (`mfa_session` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `type` VARCHAR(8) NOT NULL, `token` VARCHAR(6) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`mfa_session`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_recovery` (`user_id` VARCHAR(8) NOT NULL, `code` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`user_id`, `code`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
