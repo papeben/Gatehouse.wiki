@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (43.3%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (42.0%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
@@ -1200,6 +1200,20 @@ var (
                 []OIDCButton{},
                 functionalPath,
         }
+
+        deleteAccountPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Delete Account",
+                "Delete Account",
+                "/" + functionalPath + "/submit/deleteaccount",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Are you sure you wish to delete your account?"),
+                        FormCreateSubmitInput("submit", "Delete Account"),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
 )
 </pre>
 		
@@ -1418,8 +1432,7 @@ func HandleElevateSession(response http.ResponseWriter, request *http.Request) <
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">var validTargets []string = []string{"removemfa", "changeemail"}
-        target := request.URL.Query().Get("t")
+        <span class="cov0" title="0">target := request.URL.Query().Get("t")
 
         if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
@@ -1427,7 +1440,7 @@ func HandleElevateSession(response http.ResponseWriter, request *http.Request) <
         }</span> else<span class="cov0" title="0"> if target == "" </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprintf(response, "Target required.")
-        }</span> else<span class="cov0" title="0"> if !listContains(validTargets, target) </span><span class="cov0" title="0">{
+        }</span> else<span class="cov0" title="0"> if !listContains(elevatedRedirectPages, target) </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprintf(response, "Invalid target.")
         }</span> else<span class="cov0" title="0"> {
@@ -1557,6 +1570,35 @@ func HandleChangeEmail(response http.ResponseWriter, request *http.Request) <spa
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=changeemail"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
                 err := formTemplate.Execute(response, emailChangePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
+
+func HandleDeleteAccount(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession         bool = false
+                validCriticalSession bool = false
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=deleteaccount"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, deleteAccountPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -1847,8 +1889,7 @@ func HandleSubElevate(response http.ResponseWriter, request *http.Request) <span
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">var validTargets []string = []string{"removemfa", "changeemail"}
-        target := request.URL.Query().Get("t")
+        <span class="cov0" title="0">target := request.URL.Query().Get("t")
 
         if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
@@ -1856,7 +1897,7 @@ func HandleSubElevate(response http.ResponseWriter, request *http.Request) <span
         }</span> else<span class="cov0" title="0"> if target == "" </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprintf(response, "Target required.")
-        }</span> else<span class="cov0" title="0"> if !listContains(validTargets, target) </span><span class="cov0" title="0">{
+        }</span> else<span class="cov0" title="0"> if !listContains(elevatedRedirectPages, target) </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprintf(response, "Invalid target.")
         }</span> else<span class="cov0" title="0"> {
@@ -2051,6 +2092,7 @@ var (
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
+        elevatedRedirectPages = []string{"removemfa", "changeemail", "deleteaccount"}
 )
 
 func main() <span class="cov0" title="0">{
@@ -2149,6 +2191,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/elevate":            HandleElevateSession,
                         "/" + functionalPath + "/manage":             HandleManage,
                         "/" + functionalPath + "/changeemail":        HandleChangeEmail,
+                        "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
                 },
                 "POST": {
                         "/" + functionalPath + "/submit/register":     HandleSubRegister,
