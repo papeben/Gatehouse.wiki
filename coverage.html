@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (40.5%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (39.1%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (56.0%)</option>
 				
@@ -1111,6 +1111,25 @@ var (
                         FormCreateTextInput("token", "000000"),
                         FormCreateSubmitInput("submit", "Submit"),
                         FormCreateDivider(),
+                        FormCreateHint("Can't access TOTP?"),
+                        FormCreateSmallLink("/gatehouse/recoverycode", "Use recovery code"),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        mfaRecoveryCodePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - MFA",
+                "Enter Recovery Code",
+                "/" + functionalPath + "/submit/recoverycode",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Enter one of your saved recovery codes to sign in. The codes are single use and are deactivated once entered."),
+                        FormCreateHint("Enter the code below:"),
+                        FormCreateTextInput("token", "00000000"),
+                        FormCreateSubmitInput("submit", "Submit"),
+                        FormCreateDivider(),
                 },
                 []OIDCButton{},
                 functionalPath,
@@ -1301,6 +1320,34 @@ func HandleForgotPassword(response http.ResponseWriter, request *http.Request) <
         err := formTemplate.Execute(response, forgotPasswordPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
+        }
+}
+
+func HandleRecoveryCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                userID string
+        )
+        mfaCookie, err := request.Cookie(mfaCookieName)
+        if err != nil </span><span class="cov0" title="0">{
+                http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ? AND used = 0 AND type = 'totp'", tablePrefix), mfaCookie.Value).Scan(&amp;userID)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        err := formTemplate.Execute(response, mfaRecoveryCodePage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
         }
 }
 
@@ -1714,7 +1761,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                                         panic(err)</span>
                                 }
                         } else<span class="cov8" title="1"> {
-                                _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "email", userID, "")
+                                _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "totp", userID, "")
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
@@ -2305,6 +2352,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/manage":             HandleManage,
                         "/" + functionalPath + "/changeemail":        HandleChangeEmail,
                         "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
+                        "/" + functionalPath + "/recoverycode":       HandleRecoveryCode,
                 },
                 "POST": {
                         "/" + functionalPath + "/submit/register":      HandleSubRegister,
