@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (42.0%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/handlers.go (39.7%)</option>
 				
 				<option value="file4">github.com/papeben/Gatehouse/main.go (55.6%)</option>
 				
@@ -731,6 +731,19 @@ type OIDCButton struct {
         URI             string
 }
 
+func FormCreateCheckboxInput(name string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_inp_checkbox",
+                "",
+                false,
+                "",
+                true,
+                false,
+                "checkbox",
+                name,
+                "",
+        }
+}</span>
 func FormCreateTextInput(name string, placeholder string) GatehouseFormElement <span class="cov8" title="1">{
         return GatehouseFormElement{
                 "gh_inp_text",
@@ -822,7 +835,6 @@ func FormCreateHint(text string) GatehouseFormElement <span class="cov8" title="
                 "",
         }
 }</span>
-
 func FormCreateQR(b64Data string) GatehouseFormElement <span class="cov8" title="1">{
         return GatehouseFormElement{
                 "gh_img_qr",
@@ -1209,7 +1221,28 @@ var (
                 []GatehouseFormElement{
                         FormCreateDivider(),
                         FormCreateHint("Are you sure you wish to delete your account?"),
+                        FormCreateDivider(),
+                        FormCreateCheckboxInput("confirmed"),
+                        FormCreateHint("I understand this action cannot be reversed."),
                         FormCreateSubmitInput("submit", "Delete Account"),
+                        FormCreateDivider(),
+                        FormCreateHint("Changed your mind?"),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Cancel"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        deletedAccountPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Account Deleted",
+                "Account Deleted",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateHint("Your account has been deleted."),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Back to Site"),
+                        FormCreateDivider(),
                 },
                 []OIDCButton{},
                 functionalPath,
@@ -2040,6 +2073,54 @@ func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <
                 }
         }
 }
+
+func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession         bool = false
+                validCriticalSession bool = false
+                userID               string
+                username             string
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, username FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;username)
+                if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid request.`)
+                }</span> else<span class="cov0" title="0"> {
+                        _, err = db.Exec(fmt.Sprintf("DELETE FROM %s_accounts WHERE id = ?", tablePrefix), userID)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+
+                <span class="cov0" title="0">err = formTemplate.Execute(response, deletedAccountPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        }
+}
 </pre>
 		
 		<pre class="file" id="file4" style="display: none">package main
@@ -2194,15 +2275,16 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
                 },
                 "POST": {
-                        "/" + functionalPath + "/submit/register":     HandleSubRegister,
-                        "/" + functionalPath + "/submit/login":        HandleSubLogin,
-                        "/" + functionalPath + "/submit/resetrequest": HandleSubResetRequest,
-                        "/" + functionalPath + "/submit/reset":        HandleSubReset,
-                        "/" + functionalPath + "/submit/mfa":          HandleSubOTP,
-                        "/" + functionalPath + "/submit/validatemfa":  HandleSubMFAValidate,
-                        "/" + functionalPath + "/submit/elevate":      HandleSubElevate,
-                        "/" + functionalPath + "/submit/removemfa":    HandleSubRemoveMFA,
-                        "/" + functionalPath + "/submit/changeemail":  HandleSubEmailChange,
+                        "/" + functionalPath + "/submit/register":      HandleSubRegister,
+                        "/" + functionalPath + "/submit/login":         HandleSubLogin,
+                        "/" + functionalPath + "/submit/resetrequest":  HandleSubResetRequest,
+                        "/" + functionalPath + "/submit/reset":         HandleSubReset,
+                        "/" + functionalPath + "/submit/mfa":           HandleSubOTP,
+                        "/" + functionalPath + "/submit/validatemfa":   HandleSubMFAValidate,
+                        "/" + functionalPath + "/submit/elevate":       HandleSubElevate,
+                        "/" + functionalPath + "/submit/removemfa":     HandleSubRemoveMFA,
+                        "/" + functionalPath + "/submit/changeemail":   HandleSubEmailChange,
+                        "/" + functionalPath + "/submit/deleteaccount": HandleSubDeleteAccount,
                 },
         }
 }</span>
