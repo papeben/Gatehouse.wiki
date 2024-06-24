@@ -55,15 +55,17 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/authentication.go (71.2%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/audit.go (100.0%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/authentication.go (71.4%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
-				<option value="file3">github.com/papeben/Gatehouse/handlers.go (37.8%)</option>
+				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/main.go (56.0%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (38.0%)</option>
+				
+				<option value="file5">github.com/papeben/Gatehouse/main.go (55.4%)</option>
 				
 				</select>
 			</div>
@@ -78,6 +80,23 @@
 		<div id="content">
 		
 		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "fmt"
+        "time"
+)
+
+func log(severity int, message string) <span class="cov8" title="1">{
+        var moment = time.Now()
+
+        if severity &lt;= logVerbosity </span><span class="cov8" title="1">{
+                fmt.Printf("[%s] %02d:%02d:%02d %04d-%02d-%02d %s\n", sevMap[severity], moment.Hour(), moment.Minute(), moment.Second(), moment.Year(), moment.Month(), moment.Day(), message)
+        }</span>
+
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
 
 import (
         "bytes"
@@ -100,12 +119,14 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
         }
         <span class="cov8" title="1">defer db.Close()
 
+        log(4, fmt.Sprintf("User %s (%s) authenticated", userID, request.RemoteAddr))
+
         _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
 
-        <span class="cov8" title="1">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
+        <span class="cov8" title="1">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteStrictMode, Secure: false, Path: "/"}
         http.SetCookie(response, &amp;cookie)
         http.Redirect(response, request, "/", http.StatusSeeOther)</span>
 }
@@ -117,14 +138,36 @@ func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
         }
         <span class="cov8" title="1">defer db.Close()
 
-        var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
+        var userId string
+
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userId)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         } else<span class="cov8" title="1"> {
                 return true
+        }</span>
+}
+
+func IsValidSessionWithInfo(sessionToken string) (bool, string, string) <span class="cov8" title="1">{
+        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov8" title="1">defer db.Close()
+
+        var (
+                userID    string
+                userEmail string
+        )
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;userEmail)
+        if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return false, "", ""
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        } else<span class="cov8" title="1"> {
+                return true, userID, userEmail
         }</span>
 }
 
@@ -483,7 +526,7 @@ func IsValidPassword(password string) bool <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">package main
+		<pre class="file" id="file2" style="display: none">package main
 
 import (
         "crypto/hmac"
@@ -697,7 +740,7 @@ func GenerateEmailConfirmationToken() string <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package main
+		<pre class="file" id="file3" style="display: none">package main
 
 type GatehouseForm struct {
         TabTitle       string
@@ -1293,7 +1336,7 @@ var (
 )
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package main
+		<pre class="file" id="file4" style="display: none">package main
 
 import (
         "bytes"
@@ -1308,12 +1351,22 @@ import (
 )
 
 func HandleMain(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{ // Create main listener function
+
+        var (
+                validSession bool   = false
+                userId       string = "Unauth"
+                userEmail    string = "-"
+        )
+
         handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
         tokenCookie, tokenError := request.Cookie(sessionCookieName)
-        var validSession bool = false
+
         if tokenError == nil </span><span class="cov8" title="1">{
-                validSession = IsValidSession(tokenCookie.Value)
-        }</span>
+                validSession, userId, userEmail = IsValidSessionWithInfo(tokenCookie.Value)
+                if !validSession </span><span class="cov0" title="0">{
+                        log(3, fmt.Sprintf("Client %s presented an invalid session token", request.RemoteAddr))
+                }</span>
+        }
         <span class="cov8" title="1">if handler != nil </span><span class="cov8" title="1">{
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
         }</span> else<span class="cov8" title="1"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov8" title="1">{
@@ -1323,6 +1376,8 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         }</span> else<span class="cov0" title="0"> {
                 proxy.ServeHTTP(response, request)
         }</span>
+
+        <span class="cov8" title="1">log(4, fmt.Sprintf("%s(%s) (%s) %s %d %s %s", userId, userEmail, request.RemoteAddr, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
 }
 
 func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -2256,7 +2311,7 @@ func HandleSubRecoveryCode(response http.ResponseWriter, request *http.Request) 
 }
 </pre>
 		
-		<pre class="file" id="file4" style="display: none">package main
+		<pre class="file" id="file5" style="display: none">package main
 
 import (
         "database/sql"
@@ -2265,6 +2320,7 @@ import (
         "net/http/httputil"
         "net/url"
         "os"
+        "strconv"
         "strings"
         "text/template"
         "time"
@@ -2301,12 +2357,14 @@ var (
         smtpTLSSkipVerify     bool   = envWithDefaultBool("SMTP_TLS_SKIP", false)
         senderAddress         string = envWithDefault("MAIL_ADDRESS", "gatehouse@mydomain.local")
         webDomain             string = envWithDefault("WEB_DOMAIN", "http://localhost:8080")
+        logVerbosity          int    = envWithDefaultInt("LOG_LEVEL", 4)
         formTemplate          *template.Template
         emailTemplate         *template.Template
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
         elevatedRedirectPages = []string{"removemfa", "changeemail", "deleteaccount"}
+        sevMap                = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
 )
 
 func main() <span class="cov0" title="0">{
@@ -2340,6 +2398,19 @@ func envWithDefault(variableName string, defaultString string) string <span clas
         }</span> else<span class="cov8" title="1"> {
                 return val
         }</span>
+}
+
+func envWithDefaultInt(variableName string, defaultInt int) int <span class="cov8" title="1">{
+        val := os.Getenv(variableName)
+        if len(val) == 0 </span><span class="cov8" title="1">{
+                return defaultInt
+        }</span> else<span class="cov0" title="0"> {
+                i, err := strconv.Atoi(val)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">return i</span>
+        }
 }
 
 func envWithDefaultBool(variableName string, defaultBool bool) bool <span class="cov8" title="1">{
@@ -2433,16 +2504,16 @@ func InitDatabase(n int) <span class="cov8" title="1">{
         _, err = db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 if n &gt; 1 </span><span class="cov0" title="0">{
-                        fmt.Println("Failed to connect to database! Trying again in 5 seconds...")
+                        log(2, "Failed to connect to database! Trying again in 5 seconds...")
                         time.Sleep(5 * time.Second)
                         InitDatabase(n - 1)
                 }</span> else<span class="cov0" title="0"> {
-                        fmt.Println("Failed to connect to database. Exiting...")
+                        log(1, "Failed to connect to database. Exiting...")
                         os.Exit(1)
                 }</span>
         } else<span class="cov8" title="1"> {
                 db.SetConnMaxLifetime(time.Minute * 3)
-
+                log(4, "Creating database tables")
                 _, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
