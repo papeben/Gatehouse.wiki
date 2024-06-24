@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/handlers.go (37.8%)</option>
 				
@@ -783,9 +783,35 @@ func FormCreateSubmitInput(name string, text string) GatehouseFormElement <span 
                 "",
         }
 }</span>
+func FormCreateDangerSubmitInput(name string, text string) GatehouseFormElement <span class="cov8" title="1">{
+        return GatehouseFormElement{
+                "gh_a_danger_button gh_inp_button",
+                text,
+                false,
+                "",
+                true,
+                false,
+                "submit",
+                name,
+                "",
+        }
+}</span>
 func FormCreateButtonLink(linkUrl string, text string) GatehouseFormElement <span class="cov8" title="1">{
         return GatehouseFormElement{
                 "gh_a_button",
+                text,
+                true,
+                linkUrl,
+                false,
+                false,
+                "",
+                "",
+                "",
+        }
+}</span>
+func FormCreateDangerButtonLink(linkUrl string, text string) GatehouseFormElement <span class="cov0" title="0">{
+        return GatehouseFormElement{
+                "gh_a_danger_button gh_a_button",
                 text,
                 true,
                 linkUrl,
@@ -1242,8 +1268,8 @@ var (
                         FormCreateHint("Are you sure you wish to delete your account?"),
                         FormCreateDivider(),
                         FormCreateCheckboxInput("confirmed"),
-                        FormCreateHint("I understand this action cannot be reversed."),
-                        FormCreateSubmitInput("submit", "Delete Account"),
+                        FormCreateHint("I understand this action is permanent and cannot be reversed."),
+                        FormCreateDangerSubmitInput("submit", "Delete Account"),
                         FormCreateDivider(),
                         FormCreateHint("Changed your mind?"),
                         FormCreateButtonLink("/"+functionalPath+"/manage", "Cancel"),
@@ -1610,7 +1636,7 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                         FormCreateButtonLink(path.Join("/", functionalPath, "logout"), "Sign Out"),
                         FormCreateDivider(),
                         FormCreateHint("Danger Area"),
-                        FormCreateButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
+                        FormCreateDangerButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
                 )
 
                 var dashboardPage GatehouseForm = GatehouseForm{
