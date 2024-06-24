@@ -233,8 +233,8 @@ func sendMail(to string, subject string, body string) error <span class="cov8" t
         var err error
 
         // Create a custom tls.Config with InsecureSkipVerify set to true
-        if smtpTLS </span><span class="cov0" title="0">{
-                tlsConfig := &amp;tls.Config{ // #nosec G402
+        if smtpTLS /* #nosec G402 */ </span><span class="cov0" title="0">{
+                tlsConfig := &amp;tls.Config{
                         InsecureSkipVerify: smtpTLSSkipVerify,
                         ServerName:         smtpHost,
                 }
@@ -486,10 +486,10 @@ func IsValidPassword(password string) bool <span class="cov8" title="1">{
 		<pre class="file" id="file1" style="display: none">package main
 
 /* #nosec G505 */
-import (
+import /* #nosec G505 */ (
         "crypto/hmac"
         "crypto/rand"
-        "crypto/sha1" // #nosec G505
+        "crypto/sha1"
         "database/sql"
         "encoding/base32"
         "fmt"
