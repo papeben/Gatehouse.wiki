@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.2%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.3%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -925,29 +925,6 @@ func FormCreateQR(b64Data string) GatehouseFormElement <span class="cov8" title=
 }</span>
 
 var (
-        loginPage GatehouseForm = GatehouseForm{ // Define login page
-                appName + " - Sign in",
-                "Sign In",
-                "/" + functionalPath + "/submit/login",
-                "POST",
-                []GatehouseFormElement{
-                        FormCreateDivider(),
-                        FormCreateTextInput("username", "Username"),
-                        FormCreatePasswordInput("password", "Password"),
-                        FormCreateSmallLink("/"+functionalPath+"/forgot", "Forgot my password..."),
-                        FormCreateSubmitInput("signin", "Sign In"),
-                        FormCreateDivider(),
-                        FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"),
-                        FormCreateDivider(),
-                },
-                []OIDCButton{
-                        // {"Sign In with Google", "/" + functionalPath + "/static/icons/google.png", "#fff", "#000", "/" + functionalPath + "/auth/google"},
-                        // {"Sign In with Microsoft Account", "/" + functionalPath + "/static/icons/microsoft.png", "#fff", "#000", "/" + functionalPath + "/auth/microsoft"},
-                        // {"Sign In with Apple ID", "/" + functionalPath + "/static/icons/apple.png", "#fff", "#000", "/" + functionalPath + "/auth/apple"},
-                },
-                functionalPath,
-        }
-
         logoutPage GatehouseForm = GatehouseForm{ // Define login page
                 appName + " - Sign Out",
                 "Goodbye",
@@ -1437,6 +1414,52 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
 }
 
 func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
+        var innerForm = []GatehouseFormElement{}
+
+        if allowUsernameLogin </span><span class="cov8" title="1">{
+                innerForm = append(
+                        innerForm,
+                        FormCreateDivider(),
+                        FormCreateTextInput("username", "Username"),
+                        FormCreatePasswordInput("password", "Password"),
+                )
+        }</span>
+
+        <span class="cov8" title="1">if allowPasswordReset </span><span class="cov8" title="1">{
+                innerForm = append(innerForm,
+                        FormCreateSmallLink("/"+functionalPath+"/forgot", "Forgot my password..."),
+                )
+        }</span>
+
+        <span class="cov8" title="1">if allowUsernameLogin </span><span class="cov8" title="1">{
+                innerForm = append(
+                        innerForm,
+                        FormCreateSubmitInput("signin", "Sign In"),
+                        FormCreateDivider(),
+                )
+        }</span>
+
+        <span class="cov8" title="1">if allowRegistration </span><span class="cov8" title="1">{
+                innerForm = append(innerForm,
+                        FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"),
+                        FormCreateDivider(),
+                )
+        }</span>
+
+        <span class="cov8" title="1">var loginPage GatehouseForm = GatehouseForm{ // Define login page
+                appName + " - Sign in",
+                "Sign In",
+                "/" + functionalPath + "/submit/login",
+                "POST",
+                innerForm,
+                []OIDCButton{
+                        // {"Sign In with Google", "/" + functionalPath + "/static/icons/google.png", "#fff", "#000", "/" + functionalPath + "/auth/google"},
+                        // {"Sign In with Microsoft Account", "/" + functionalPath + "/static/icons/microsoft.png", "#fff", "#000", "/" + functionalPath + "/auth/microsoft"},
+                        // {"Sign In with Apple ID", "/" + functionalPath + "/static/icons/apple.png", "#fff", "#000", "/" + functionalPath + "/auth/apple"},
+                },
+                functionalPath,
+        }
+
         err := formTemplate.Execute(response, loginPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
@@ -2525,6 +2548,9 @@ var (
         elevatedRedirectPages        = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
         sevMap                       = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
         gatehouseVersion      string = "%VERSION%"
+        allowRegistration     bool   = envWithDefaultBool("ALLOW_REGISTRATION", true)
+        allowUsernameLogin    bool   = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
+        allowPasswordReset    bool   = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
 )
 
 func main() <span class="cov0" title="0">{
