@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (69.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.3%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.2%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -631,7 +631,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1929,7 +1929,10 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                 passwordHash   string
                 mfaType        string
         )
-        if username == "" || password == "" </span><span class="cov0" title="0">{
+        if !allowUsernameLogin </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Feature Disabled.`)
+        }</span> else<span class="cov8" title="1"> if username == "" || password == "" </span><span class="cov0" title="0">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid registration details.`)
         }</span> else<span class="cov8" title="1"> {
@@ -2012,7 +2015,10 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
         password := request.FormValue("password")
         passwordConfirm := request.FormValue("passwordConfirm")
 
-        if !IsValidNewUsername(username) </span><span class="cov8" title="1">{
+        if !allowRegistration </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Feature Disabled.`)
+        }</span> else<span class="cov8" title="1"> if !IsValidNewUsername(username) </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid Username.`)
         }</span> else<span class="cov8" title="1"> if !IsValidNewEmail(email) </span><span class="cov8" title="1">{
@@ -2042,7 +2048,10 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
 
 func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         email := request.FormValue("email")
-        if ResetPasswordRequest(email) </span><span class="cov8" title="1">{
+        if !allowPasswordReset </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Feature Disabled.`)
+        }</span> else<span class="cov8" title="1"> if ResetPasswordRequest(email) </span><span class="cov8" title="1">{
                 err := formTemplate.Execute(response, resetSentPage)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
