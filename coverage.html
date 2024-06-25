@@ -1366,6 +1366,20 @@ var (
                 []OIDCButton{},
                 functionalPath,
         }
+
+        disabledFeaturePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Feature Disabled",
+                "Feature Disabled",
+                "",
+                "",
+                []GatehouseFormElement{
+                        FormCreateHint("This feature is disabled."),
+                        FormCreateButtonLink("/", "Back to Site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
 )
 </pre>
 		
@@ -1425,7 +1439,7 @@ func HandleLogin(response http.ResponseWriter, request *http.Request) <span clas
                 )
         }</span>
 
-        <span class="cov8" title="1">if allowPasswordReset </span><span class="cov8" title="1">{
+        <span class="cov8" title="1">if allowPasswordReset &amp;&amp; allowUsernameLogin </span><span class="cov8" title="1">{
                 innerForm = append(innerForm,
                         FormCreateSmallLink("/"+functionalPath+"/forgot", "Forgot my password..."),
                 )
@@ -1517,10 +1531,18 @@ func HandleConfirmEmail(response http.ResponseWriter, request *http.Request) <sp
 }
 
 func HandleRegister(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
-        err := formTemplate.Execute(response, registrationPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
+        if allowRegistration </span><span class="cov8" title="1">{
+                err := formTemplate.Execute(response, registrationPage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> {
+                err := formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
         }
+
 }
 
 func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
