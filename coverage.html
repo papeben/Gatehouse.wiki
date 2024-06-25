@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (38.0%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.2%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -1033,6 +1033,21 @@ var (
                 functionalPath,
         }
 
+        confirmedUsernameChangePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Confirmed New Username",
+                "Email Confirmed",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Username has been changed successfully."),
+                        FormCreateSmallLink("/"+functionalPath+"/manage", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
         linkExpired GatehouseForm = GatehouseForm{ // Define forgot password page
                 appName + " - Expired",
                 "Link Expired",
@@ -1151,6 +1166,39 @@ var (
                         FormCreateHint("Enter your new email address:"),
                         FormCreateTextInput("newemail", "name@example.com"),
                         FormCreateSubmitInput("submit", "Change Email"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        usernameChangePage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Change Your Username",
+                "Change Your Username",
+                "/" + functionalPath + "/submit/changeusername",
+                "POST",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Choose your new username:"),
+                        FormCreateTextInput("newUsername", "JohnSmith1234"),
+                        FormCreateCheckboxInput("confirmed"),
+                        FormCreateHint("I understand I can only change username once per 30 days."),
+                        FormCreateDangerSubmitInput("submit", "Change Username"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        usernameChangeBlockedPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Change Your Username",
+                "Change Your Username",
+                "/",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("You have already changed your username recently."),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Back"),
                         FormCreateDivider(),
                 },
                 []OIDCButton{},
@@ -1686,7 +1734,9 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email Address"))
                 }</span>
 
-                <span class="cov0" title="0">if mfaType == "email" </span><span class="cov0" title="0">{
+                <span class="cov0" title="0">dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeusername"), "Change Username"))
+
+                if mfaType == "email" &amp;&amp; mfaEnabled </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Add MFA Device"))
                 }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "removemfa"), "Remove MFA Device"))
@@ -1742,6 +1792,53 @@ func HandleChangeEmail(response http.ResponseWriter, request *http.Request) <spa
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
+        }
+}
+
+func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                userId               string
+                validSession         bool = false
+                validCriticalSession bool = false
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
+                http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=changeusername"), http.StatusSeeOther)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userId)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        err = formTemplate.Execute(response, usernameChangeBlockedPage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                } else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> {
+                        err = formTemplate.Execute(response, usernameChangePage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+
         }
 }
 
@@ -2240,6 +2337,60 @@ func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <
         }
 }
 
+func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession         bool = false
+                validCriticalSession bool = false
+                userID               string
+                username             string
+        )
+
+        username = strings.ToLower(request.FormValue("newUsername"))
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">critialSessionCookie, err := request.Cookie(criticalCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> if !IsValidNewUsername(username) </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `400 - Invalid username.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID)
+                if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid request.`)
+                }</span> else<span class="cov0" title="0"> {
+                        _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET username = ?, username_changed = CURRENT_TIMESTAMP WHERE id = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix), username, userID)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+
+                        // SendEmailConfirmationCode(userID, email, username)
+                        <span class="cov0" title="0">err = formTemplate.Execute(response, confirmedUsernameChangePage)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        }
+                }
+        }
+}
+
 func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
         var (
                 validSession         bool = false
@@ -2371,7 +2522,7 @@ var (
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
-        elevatedRedirectPages        = []string{"removemfa", "changeemail", "deleteaccount"}
+        elevatedRedirectPages        = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
         sevMap                       = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
         gatehouseVersion      string = "%VERSION%"
 )
@@ -2502,21 +2653,23 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/elevate":            HandleElevateSession,
                         "/" + functionalPath + "/manage":             HandleManage,
                         "/" + functionalPath + "/changeemail":        HandleChangeEmail,
+                        "/" + functionalPath + "/changeusername":     HandleChangeUsername,
                         "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
                         "/" + functionalPath + "/recoverycode":       HandleRecoveryCode,
                 },
                 "POST": {
-                        "/" + functionalPath + "/submit/register":      HandleSubRegister,
-                        "/" + functionalPath + "/submit/login":         HandleSubLogin,
-                        "/" + functionalPath + "/submit/resetrequest":  HandleSubResetRequest,
-                        "/" + functionalPath + "/submit/reset":         HandleSubReset,
-                        "/" + functionalPath + "/submit/mfa":           HandleSubOTP,
-                        "/" + functionalPath + "/submit/validatemfa":   HandleSubMFAValidate,
-                        "/" + functionalPath + "/submit/elevate":       HandleSubElevate,
-                        "/" + functionalPath + "/submit/removemfa":     HandleSubRemoveMFA,
-                        "/" + functionalPath + "/submit/changeemail":   HandleSubEmailChange,
-                        "/" + functionalPath + "/submit/deleteaccount": HandleSubDeleteAccount,
-                        "/" + functionalPath + "/submit/recoverycode":  HandleSubRecoveryCode,
+                        "/" + functionalPath + "/submit/register":       HandleSubRegister,
+                        "/" + functionalPath + "/submit/login":          HandleSubLogin,
+                        "/" + functionalPath + "/submit/resetrequest":   HandleSubResetRequest,
+                        "/" + functionalPath + "/submit/reset":          HandleSubReset,
+                        "/" + functionalPath + "/submit/mfa":            HandleSubOTP,
+                        "/" + functionalPath + "/submit/validatemfa":    HandleSubMFAValidate,
+                        "/" + functionalPath + "/submit/elevate":        HandleSubElevate,
+                        "/" + functionalPath + "/submit/removemfa":      HandleSubRemoveMFA,
+                        "/" + functionalPath + "/submit/changeemail":    HandleSubEmailChange,
+                        "/" + functionalPath + "/submit/changeusername": HandleSubUsernameChange,
+                        "/" + functionalPath + "/submit/deleteaccount":  HandleSubDeleteAccount,
+                        "/" + functionalPath + "/submit/recoverycode":   HandleSubRecoveryCode,
                 },
         }
 }</span>
@@ -2541,7 +2694,7 @@ func InitDatabase(n int) <span class="cov8" title="1">{
         } else<span class="cov8" title="1"> {
                 db.SetConnMaxLifetime(time.Minute * 3)
                 log(4, "Creating database tables")
-                _, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+                _, err = db.Exec(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL, `username_changed` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
                 if err != nil </span><span class="cov0" title="0">{
                         log(0, fmt.Sprintf("Failed to create required table: %s", err.Error()))
                         os.Exit(1)
