@@ -359,7 +359,7 @@ func sendMail(to string, subject string, body string) error <span class="cov8" t
                 log(3, fmt.Sprintf("Connection to SMTP server failed: %s", err.Error()))
                 return err
         }</span>
-        <span class="cov8" title="1">log(3, fmt.Sprintf("Email sent to %s via %s:%s", to, smtpHost, smtpPort))
+        <span class="cov8" title="1">log(4, fmt.Sprintf("Email sent to %s via %s:%s", to, smtpHost, smtpPort))
         return nil</span>
 }
 
