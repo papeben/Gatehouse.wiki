@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.6%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.7%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -1789,15 +1789,17 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                         panic(err)</span>
                 }
 
-                <span class="cov0" title="0">if email == "" </span><span class="cov0" title="0">{
+                <span class="cov0" title="0">if email == "" &amp;&amp; allowEmailChange </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Add Email Address"))
-                }</span> else<span class="cov0" title="0"> {
+                }</span> else<span class="cov0" title="0"> if allowEmailChange </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeemail"), "Change Email Address"))
                 }</span>
 
-                <span class="cov0" title="0">dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeusername"), "Change Username"))
+                <span class="cov0" title="0">if allowUsernameChange </span><span class="cov0" title="0">{
+                        dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeusername"), "Change Username"))
+                }</span>
 
-                if mfaType == "email" &amp;&amp; allowMobileMFA </span><span class="cov0" title="0">{
+                <span class="cov0" title="0">if mfaType == "email" &amp;&amp; allowMobileMFA </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Add MFA Device"))
                 }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "removemfa"), "Remove MFA Device"))
@@ -1843,7 +1845,12 @@ func HandleChangeEmail(response http.ResponseWriter, request *http.Request) <spa
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowEmailChange </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
@@ -1873,7 +1880,12 @@ func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowUsernameChange </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
@@ -2378,7 +2390,10 @@ func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowEmailChange </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Feature disabled.`)
+        }</span> else<span class="cov0" title="0"> if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !IsValidNewEmail(email) </span><span class="cov0" title="0">{
@@ -2432,7 +2447,10 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowUsernameChange </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Feature disabled.`)
+        }</span> else<span class="cov0" title="0"> if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !IsValidNewUsername(username) </span><span class="cov0" title="0">{
@@ -2603,6 +2621,8 @@ var (
         allowUsernameLogin    bool   = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
         allowPasswordReset    bool   = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
         allowMobileMFA        bool   = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
+        allowUsernameChange   bool   = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
+        allowEmailChange      bool   = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
 )
 
 func main() <span class="cov0" title="0">{
