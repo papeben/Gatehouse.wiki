@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (69.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.2%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.9%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -150,7 +150,7 @@ func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
         }</span>
 }
 
-func IsValidSessionWithInfo(sessionToken string) (bool, string, string) <span class="cov8" title="1">{
+func IsValidSessionWithInfo(sessionToken string) (bool, string, string, bool) <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
@@ -158,16 +158,17 @@ func IsValidSessionWithInfo(sessionToken string) (bool, string, string) <span cl
         <span class="cov8" title="1">defer db.Close()
 
         var (
-                userID    string
-                userEmail string
+                userID         string
+                userEmail      string
+                emailConfirmed bool
         )
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;userEmail)
+        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, email_confirmed FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;userEmail, &amp;emailConfirmed)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
-                return false, "", ""
+                return false, "", "", false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         } else<span class="cov8" title="1"> {
-                return true, userID, userEmail
+                return true, userID, userEmail, emailConfirmed
         }</span>
 }
 
@@ -631,7 +632,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1383,16 +1384,18 @@ import (
 func HandleMain(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{ // Create main listener function
 
         var (
-                validSession bool   = false
-                userId       string = "Unauth"
-                userEmail    string = "-"
+                validSession   bool   = false
+                userId         string = "Unauth"
+                userEmail      string = "-"
+                emailConfirmed bool   = false
+                proxied        string = "Proxied"
         )
 
         handler := functionalURIs[request.Method][strings.ToLower(request.URL.Path)] // Load handler associated with URI from functionalURIs map
         tokenCookie, tokenError := request.Cookie(sessionCookieName)
 
         if tokenError == nil </span><span class="cov8" title="1">{
-                validSession, userId, userEmail = IsValidSessionWithInfo(tokenCookie.Value)
+                validSession, userId, userEmail, emailConfirmed = IsValidSessionWithInfo(tokenCookie.Value)
                 if !validSession </span><span class="cov0" title="0">{
                         log(3, fmt.Sprintf("Client %s presented an invalid session token", request.RemoteAddr))
                         http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
@@ -1400,15 +1403,35 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         }
         <span class="cov8" title="1">if handler != nil </span><span class="cov8" title="1">{
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-        }</span> else<span class="cov8" title="1"> if !validSession &amp;&amp; requireAuthentication </span><span class="cov8" title="1">{
-                http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
-        }</span> else<span class="cov0" title="0"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                proxied = "Served"
+        }</span> else<span class="cov8" title="1"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; !emailConfirmed </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
-        }</span> else<span class="cov0" title="0"> {
+                proxied = "Redirected"
+        }</span> else<span class="cov8" title="1"> if !requireAuthentication </span><span class="cov0" title="0">{
                 proxy.ServeHTTP(response, request)
+        }</span> else<span class="cov8" title="1"> if validSession &amp;&amp; emailConfirmed </span><span class="cov0" title="0">{
+                proxy.ServeHTTP(response, request)
+        }</span> else<span class="cov8" title="1"> if sliceContainsPath(publicPageList, request.URL.Path) </span><span class="cov0" title="0">{
+                proxy.ServeHTTP(response, request)
+        }</span> else<span class="cov8" title="1"> if request.URL.Path == "/" &amp;&amp; sliceContainsPath(publicPageList, "//") </span><span class="cov0" title="0">{
+                proxy.ServeHTTP(response, request)
+        }</span> else<span class="cov8" title="1"> {
+                http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
+                proxied = "Redirected"
         }</span>
 
-        <span class="cov8" title="1">log(4, fmt.Sprintf("%s(%s) (%s) %s %d %s %s", userId, userEmail, request.RemoteAddr, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
+        <span class="cov8" title="1">log(4, fmt.Sprintf("%s(%s) (%s) %s %s %d %s %s", userId, userEmail, request.RemoteAddr, proxied, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
+}
+
+func sliceContainsPath(slice []string, path string) bool <span class="cov8" title="1">{
+        for _, val := range slice </span><span class="cov8" title="1">{
+                if val == path </span><span class="cov0" title="0">{
+                        return true
+                }</span> else<span class="cov8" title="1"> if len(val) &gt; 2 &amp;&amp; string(val[len(val)-1]) == "/" &amp;&amp; len(path) &gt; len(val) &amp;&amp; path[0:len(val)] == val </span><span class="cov0" title="0">{
+                        return true
+                }</span>
+        }
+        <span class="cov8" title="1">return false</span>
 }
 
 func HandleLogin(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -2627,16 +2650,18 @@ var (
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
-        elevatedRedirectPages        = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
-        sevMap                       = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
-        gatehouseVersion      string = "%VERSION%"
-        allowRegistration     bool   = envWithDefaultBool("ALLOW_REGISTRATION", true)
-        allowUsernameLogin    bool   = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
-        allowPasswordReset    bool   = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
-        allowMobileMFA        bool   = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
-        allowUsernameChange   bool   = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
-        allowEmailChange      bool   = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
-        allowDeleteAccount    bool   = envWithDefaultBool("ALLOW_DELETE_ACCOUNT", true)
+        elevatedRedirectPages          = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
+        sevMap                         = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
+        gatehouseVersion      string   = "%VERSION%"
+        allowRegistration     bool     = envWithDefaultBool("ALLOW_REGISTRATION", true)
+        allowUsernameLogin    bool     = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
+        allowPasswordReset    bool     = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
+        allowMobileMFA        bool     = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
+        allowUsernameChange   bool     = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
+        allowEmailChange      bool     = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
+        allowDeleteAccount    bool     = envWithDefaultBool("ALLOW_DELETE_ACCOUNT", true)
+        publicPages           string   = envWithDefault("PUBLIC_PAGES", "")
+        publicPageList        []string = strings.Split(publicPages, ",")
 )
 
 func main() <span class="cov0" title="0">{
