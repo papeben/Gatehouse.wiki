@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (69.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.7%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.6%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -631,7 +631,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1624,7 +1624,13 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
         if err == nil </span><span class="cov8" title="1">{
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
-        <span class="cov8" title="1">if !validSession </span><span class="cov0" title="0">{
+
+        <span class="cov8" title="1">if !allowMobileMFA </span><span class="cov0" title="0">{
+                err = formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
@@ -2167,7 +2173,12 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                 validSession = IsValidSession(sessionCookie.Value)
         }</span>
 
-        <span class="cov8" title="1">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !allowMobileMFA </span><span class="cov0" title="0">{
+                err = formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
