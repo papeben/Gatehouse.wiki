@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.7%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.2%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -1809,11 +1809,17 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
                         dashButtons,
                         FormCreateButtonLink(path.Join("/", functionalPath, "logout"), "Sign Out"),
                         FormCreateDivider(),
-                        FormCreateHint("Danger Area"),
-                        FormCreateDangerButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
                 )
 
-                var dashboardPage GatehouseForm = GatehouseForm{
+                if allowDeleteAccount </span><span class="cov0" title="0">{
+                        dashButtons = append(
+                                dashButtons,
+                                FormCreateHint("Danger Area"),
+                                FormCreateDangerButtonLink(path.Join("/", functionalPath, "deleteaccount"), "Delete Account"),
+                        )
+                }</span>
+
+                <span class="cov0" title="0">var dashboardPage GatehouseForm = GatehouseForm{
                         appName + " - Manage Account",
                         "Manage Account",
                         "/",
@@ -1931,7 +1937,12 @@ func HandleDeleteAccount(response http.ResponseWriter, request *http.Request) <s
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
 
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowDeleteAccount </span><span class="cov0" title="0">{
+                err := formTemplate.Execute(response, disabledFeaturePage)
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
@@ -2501,8 +2512,10 @@ func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request)
         if err == nil </span><span class="cov0" title="0">{
                 validCriticalSession = IsValidCriticalSession(critialSessionCookie.Value)
         }</span>
-
-        <span class="cov0" title="0">if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
+        <span class="cov0" title="0">if !allowDeleteAccount </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Feature Disabled.`)
+        }</span> else<span class="cov0" title="0"> if !validSession || !validCriticalSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> {
@@ -2623,6 +2636,7 @@ var (
         allowMobileMFA        bool   = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
         allowUsernameChange   bool   = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
         allowEmailChange      bool   = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
+        allowDeleteAccount    bool   = envWithDefaultBool("ALLOW_DELETE_ACCOUNT", true)
 )
 
 func main() <span class="cov0" title="0">{
