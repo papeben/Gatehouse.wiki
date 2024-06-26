@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (69.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.2%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (35.7%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -631,7 +631,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -925,23 +925,6 @@ func FormCreateQR(b64Data string) GatehouseFormElement <span class="cov8" title=
 }</span>
 
 var (
-        logoutPage GatehouseForm = GatehouseForm{ // Define login page
-                appName + " - Sign Out",
-                "Goodbye",
-                "/" + functionalPath + "/submit/logout",
-                "GET",
-                []GatehouseFormElement{
-                        FormCreateDivider(),
-                        FormCreateHint("You have signed out."),
-                        FormCreateSmallLink("/", "Back to site"),
-                        FormCreateDivider(),
-                        FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
-                        FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"),
-                },
-                []OIDCButton{},
-                functionalPath,
-        }
-
         registrationPage GatehouseForm = GatehouseForm{ // Define registration page
                 appName + " - Create Account",
                 "Create an Account",
@@ -1412,6 +1395,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
                 validSession, userId, userEmail = IsValidSessionWithInfo(tokenCookie.Value)
                 if !validSession </span><span class="cov0" title="0">{
                         log(3, fmt.Sprintf("Client %s presented an invalid session token", request.RemoteAddr))
+                        http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
                 }</span>
         }
         <span class="cov8" title="1">if handler != nil </span><span class="cov8" title="1">{
@@ -1482,6 +1466,32 @@ func HandleLogin(response http.ResponseWriter, request *http.Request) <span clas
 
 func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
+
+        var innerform = []GatehouseFormElement{}
+
+        innerform = append(
+                innerform,
+                FormCreateDivider(),
+                FormCreateHint("You have signed out."),
+                FormCreateButtonLink("/", "Back to site"),
+                FormCreateDivider(),
+                FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+        )
+
+        if allowRegistration </span><span class="cov8" title="1">{
+                innerform = append(innerform, FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"))
+        }</span>
+
+        <span class="cov8" title="1">var logoutPage = GatehouseForm{ // Define login page
+                appName + " - Sign Out",
+                "Goodbye",
+                "",
+                "",
+                innerform,
+                []OIDCButton{},
+                functionalPath,
+        }
+
         err := formTemplate.Execute(response, logoutPage)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
@@ -1781,7 +1791,7 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
 
                 <span class="cov0" title="0">dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "changeusername"), "Change Username"))
 
-                if mfaType == "email" &amp;&amp; mfaEnabled </span><span class="cov0" title="0">{
+                if mfaType == "email" &amp;&amp; allowMobileMFA </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "addmfa"), "Add MFA Device"))
                 }</span> else<span class="cov0" title="0"> if mfaType == "token" </span><span class="cov0" title="0">{
                         dashButtons = append(dashButtons, FormCreateButtonLink(path.Join("/", functionalPath, "removemfa"), "Remove MFA Device"))
@@ -1949,7 +1959,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                         panic(err)</span>
                 } else<span class="cov8" title="1"> if !CheckPasswordHash(password, passwordHash) </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
-                }</span> else<span class="cov8" title="1"> if mfaEnabled &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov8" title="1">{
+                }</span> else<span class="cov8" title="1"> if allowMobileMFA &amp;&amp; (mfaType == "token" || mfaType == "email" &amp;&amp; emailConfirmed) </span><span class="cov8" title="1">{
                         // Begin multifactor session
                         sessionToken := GenerateMfaSessionToken()
                         cookie := http.Cookie{Name: mfaCookieName, Value: sessionToken, SameSite: http.SameSiteLaxMode, Secure: false, Path: "/"}
@@ -2562,7 +2572,6 @@ var (
         criticalCookieName    string = envWithDefault("CRITICAL_COOKIE", "gatehouse-crit")
         requireAuthentication bool   = envWithDefaultBool("REQUIRE_AUTH", true)
         requireEmailConfirm   bool   = envWithDefaultBool("REQUIRE_EMAIL_CONFIRM", true)
-        mfaEnabled            bool   = envWithDefaultBool("MFA_ENABLED", true)
         smtpHost              string = envWithDefault("SMTP_HOST", "127.0.0.1")
         smtpPort              string = envWithDefault("SMTP_PORT", "25")
         smtpUser              string = envWithDefault("SMTP_USER", "")
@@ -2582,6 +2591,7 @@ var (
         allowRegistration     bool   = envWithDefaultBool("ALLOW_REGISTRATION", true)
         allowUsernameLogin    bool   = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
         allowPasswordReset    bool   = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
+        allowMobileMFA        bool   = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
 )
 
 func main() <span class="cov0" title="0">{
