@@ -57,15 +57,15 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/audit.go (100.0%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/authentication.go (77.2%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/authentication.go (79.6%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.1%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (33.5%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (34.1%)</option>
 				
-				<option value="file5">github.com/papeben/Gatehouse/main.go (45.4%)</option>
+				<option value="file5">github.com/papeben/Gatehouse/main.go (45.0%)</option>
 				
 				</select>
 			</div>
@@ -113,16 +113,9 @@ import (
 
 func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, userID string) <span class="cov8" title="1">{
         token := GenerateSessionToken()
-
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         logMessage(4, fmt.Sprintf("User %s (%s) authenticated", userID, request.RemoteAddr))
 
-        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
+        _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
@@ -140,7 +133,7 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 } else<span class="cov8" title="1"> {
-                        err = sendMail(email, "Sign In - New Device", username, fmt.Sprintf("A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately."), "", "")
+                        err = sendMail(email, "Sign In - New Device", username, "A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately.", "", "")
                         if err != nil </span><span class="cov0" title="0">{
                                 logMessage(3, fmt.Sprintf("User %s was not notified of new device sign in.", username))
                         }</span>
@@ -150,15 +143,9 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
 }
 
 func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userId string
 
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userId)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userId)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -169,18 +156,12 @@ func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
 }
 
 func IsValidSessionWithInfo(sessionToken string) (bool, string, string, bool) <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var (
                 userID         string
                 userEmail      string
                 emailConfirmed bool
         )
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, email_confirmed FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;userEmail, &amp;emailConfirmed)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id, email, email_confirmed FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;userEmail, &amp;emailConfirmed)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false, "", "", false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -191,14 +172,8 @@ func IsValidSessionWithInfo(sessionToken string) (bool, string, string, bool) <s
 }
 
 func IsValidCriticalSession(sessionToken string) bool <span class="cov0" title="0">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov0" title="0">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 1 AND created &gt; NOW() - INTERVAL 1 HOUR", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND critical = 1 AND created &gt; NOW() - INTERVAL 1 HOUR", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID)
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -209,14 +184,8 @@ func IsValidCriticalSession(sessionToken string) bool <span class="cov0" title="
 }
 
 func PendingEmailApproval(sessionToken string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var emailConfirmed bool
-        err = db.QueryRow(fmt.Sprintf("SELECT email_confirmed FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionToken).Scan(&amp;emailConfirmed)
+        err := db.QueryRow(fmt.Sprintf("SELECT email_confirmed FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionToken).Scan(&amp;emailConfirmed)
         if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                 panic(err)</span>
         } else<span class="cov8" title="1"> if err == sql.ErrNoRows || emailConfirmed </span><span class="cov8" title="1">{
@@ -227,13 +196,8 @@ func PendingEmailApproval(sessionToken string) bool <span class="cov8" title="1"
 }
 
 func ConfirmEmailCode(code string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
         var isTokenUsed bool
-        err = db.QueryRow(fmt.Sprintf("SELECT used FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), code).Scan(&amp;isTokenUsed)
+        err := db.QueryRow(fmt.Sprintf("SELECT used FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), code).Scan(&amp;isTokenUsed)
         if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -251,12 +215,7 @@ func ConfirmEmailCode(code string) bool <span class="cov8" title="1">{
 
 func SendEmailConfirmationCode(userID string, email string, username string) <span class="cov8" title="1">{
         code := GenerateEmailConfirmationToken()
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-        _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_confirmations (confirmation_token, user_id) VALUES (?, ?)", tablePrefix), code, userID)
+        _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_confirmations (confirmation_token, user_id) VALUES (?, ?)", tablePrefix), code, userID)
         if err != nil </span><span class="cov0" title="0">{
                 panic(err)</span>
         }
@@ -277,6 +236,7 @@ func sendMail(to string, subject string, recipient string, message string, link 
                 hasCloser bool = false
                 content   []byte
                 data      io.WriteCloser
+                conn      *tls.Conn
         )
 
         // Create a custom tls.Config with InsecureSkipVerify set to true
@@ -285,7 +245,7 @@ func sendMail(to string, subject string, recipient string, message string, link 
                         InsecureSkipVerify: smtpTLSSkipVerify, /* #nosec G402 */
                         ServerName:         smtpHost,
                 }
-                conn, err := tls.Dial("tcp", smtpHost+":"+smtpPort, tlsConfig)
+                conn, err = tls.Dial("tcp", smtpHost+":"+smtpPort, tlsConfig)
                 if err == nil </span><span class="cov0" title="0">{
                         client, err = smtp.NewClient(conn, smtpHost)
                 }</span>
@@ -371,15 +331,10 @@ func sendMail(to string, subject string, recipient string, message string, link 
 }
 
 func ResetPasswordRequest(email string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
 
         var userID string
         var username string
-        err = db.QueryRow(fmt.Sprintf("SELECT id, username FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID, &amp;username)
+        err := db.QueryRow(fmt.Sprintf("SELECT id, username FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID, &amp;username)
         if err != nil </span><span class="cov8" title="1">{
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return false
@@ -403,14 +358,8 @@ func ResetPasswordRequest(email string) bool <span class="cov8" title="1">{
 }
 
 func IsValidResetCode(code string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -421,16 +370,10 @@ func IsValidResetCode(code string) bool <span class="cov8" title="1">{
 }
 
 func ResendConfirmationEmail(sessionToken string) bool <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
         var username string
         var email string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id, email, username FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND email_resent = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;email, &amp;username)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id, email, username FROM %s_sessions INNER JOIN %s_accounts ON id = user_id WHERE session_token = ? AND email_resent = 0", tablePrefix, tablePrefix), sessionToken).Scan(&amp;userID, &amp;email, &amp;username)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -450,14 +393,8 @@ func IsValidNewUsername(username string) bool <span class="cov8" title="1">{
         if !match </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
                 var userID string
-                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID)
+                err := db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID)
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return true
                 }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -473,14 +410,8 @@ func IsValidNewEmail(email string) bool <span class="cov8" title="1">{
         if !match </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
                 var userID string
-                err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID)
+                err := db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE email = ?", tablePrefix), strings.ToLower(email)).Scan(&amp;userID)
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return true
                 }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -639,14 +570,8 @@ func GenerateOTPSecret() string <span class="cov8" title="1">{
 func GenerateUserID() string <span class="cov8" title="1">{
         newID := GenerateRandomString(8)
 
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE id = ?", tablePrefix), strings.ToLower(newID)).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts WHERE id = ?", tablePrefix), strings.ToLower(newID)).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return newID
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -658,13 +583,8 @@ func GenerateUserID() string <span class="cov8" title="1">{
 
 func GenerateSessionToken() string <span class="cov8" title="1">{
         newToken := GenerateRandomString(64)
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions WHERE session_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_sessions WHERE session_token = ?", tablePrefix), newToken).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return newToken
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -677,14 +597,8 @@ func GenerateSessionToken() string <span class="cov8" title="1">{
 func GenerateResetToken() string <span class="cov8" title="1">{
         newToken := GenerateRandomString(32)
 
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ?", tablePrefix), newToken).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return newToken
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -697,14 +611,8 @@ func GenerateResetToken() string <span class="cov8" title="1">{
 func GenerateMfaSessionToken() string <span class="cov8" title="1">{
         newToken := GenerateRandomString(32)
 
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ?", tablePrefix), newToken).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ?", tablePrefix), newToken).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return newToken
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -717,14 +625,8 @@ func GenerateMfaSessionToken() string <span class="cov8" title="1">{
 func GenerateEmailConfirmationToken() string <span class="cov8" title="1">{
         newToken := GenerateRandomString(32)
 
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-        <span class="cov8" title="1">defer db.Close()
-
         var userID string
-        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), newToken).Scan(&amp;userID)
+        err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_confirmations WHERE confirmation_token = ?", tablePrefix), newToken).Scan(&amp;userID)
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return strings.ToLower(newToken)
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
@@ -1512,21 +1414,15 @@ func HandleRecoveryCode(response http.ResponseWriter, request *http.Request) <sp
         if err != nil </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ? AND used = 0 AND type = 'totp'", tablePrefix), mfaCookie.Value).Scan(&amp;userID)
+                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        logMessage(1, fmt.Sprintf("Error connecting to database: %s", err.Error()))
                         ServeErrorPage(response)
                 }</span> else<span class="cov0" title="0"> {
-                        defer db.Close()
-                        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ? AND used = 0 AND type = 'totp'", tablePrefix), mfaCookie.Value).Scan(&amp;userID)
-                        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
-                                http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
-                        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
-                                logMessage(1, fmt.Sprintf("Error connecting to database: %s", err.Error()))
-                                ServeErrorPage(response)
-                        }</span> else<span class="cov0" title="0"> {
-                                ServePage(response, mfaRecoveryCodePage)
-                        }</span>
-                }
+                        ServePage(response, mfaRecoveryCodePage)
+                }</span>
         }
 }
 
@@ -1600,12 +1496,6 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
                 var (
                         userID          string
                         username        string
@@ -1728,12 +1618,6 @@ func HandleManage(response http.ResponseWriter, request *http.Request) <span cla
         <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 var (
                         userID         string = ""
                         email          string = ""
@@ -1871,12 +1755,6 @@ func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=changeusername"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userId)
                 if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                         ServePage(response, usernameChangeBlockedPage)
@@ -1976,13 +1854,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid login details.`)
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
-                err = db.QueryRow(fmt.Sprintf("SELECT id, email, email_confirmed, password, mfa_type FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID, &amp;email, &amp;emailConfirmed, &amp;passwordHash, &amp;mfaType)
+                err := db.QueryRow(fmt.Sprintf("SELECT id, email, email_confirmed, password, mfa_type FROM %s_accounts WHERE username = ?", tablePrefix), username).Scan(&amp;userID, &amp;email, &amp;emailConfirmed, &amp;passwordHash, &amp;mfaType)
                 if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                         http.Redirect(response, request, path.Join("/", functionalPath, "/login?error=invalid"), http.StatusSeeOther)
                 }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
@@ -2046,13 +1918,8 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Passwords did not match.`)
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
                 userID := GenerateUserID()
-                _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_accounts (id, username, email, password) VALUES (?, ?, ?, ?)", tablePrefix), userID, username, email, HashPassword(password))
+                _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_accounts (id, username, email, password) VALUES (?, ?, ?, ?)", tablePrefix), userID, username, email, HashPassword(password))
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 }
@@ -2079,14 +1946,8 @@ func HandleSubReset(response http.ResponseWriter, request *http.Request) <span c
         passwordConfirm := request.FormValue("passwordConfirm")
 
         if code != "" &amp;&amp; IsValidPassword(password) &amp;&amp; password == passwordConfirm </span><span class="cov8" title="1">{
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
                 var userID string
-                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
+                err := db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_resets WHERE reset_token = ? AND used = 0", tablePrefix), code).Scan(&amp;userID)
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         response.WriteHeader(403)
                         fmt.Fprint(response, `403 - Unauthorized.`)
@@ -2119,13 +1980,7 @@ func HandleSubOTP(response http.ResponseWriter, request *http.Request) <span cla
                 response.WriteHeader(400)
                 fmt.Fprint(response, `Invalid request.`)
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
-                err = db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
+                err := db.QueryRow(fmt.Sprintf("SELECT user_id, token, mfa_type, mfa_secret FROM %s_mfa INNER JOIN %s_accounts ON user_id = id WHERE mfa_session = ? AND created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND used = 0", tablePrefix, tablePrefix), mfaSession.Value).Scan(&amp;userID, &amp;mfaStoredToken, &amp;mfaType, &amp;mfaSecret)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
                 } else<span class="cov8" title="1"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
@@ -2171,12 +2026,6 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov8" title="1">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT id, mfa_secret, email, username FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ? AND mfa_type = 'email' AND mfa_secret IS NOT NULL", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;mfaSecret, &amp;email, &amp;username)
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         response.WriteHeader(400)
@@ -2263,12 +2112,6 @@ func HandleSubElevate(response http.ResponseWriter, request *http.Request) <span
                 response.WriteHeader(400)
                 fmt.Fprintf(response, "Invalid target.")
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT id, password FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;passwordHash)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2316,12 +2159,6 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=removemfa"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT id, mfa_type FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ? AND critical = 0", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;sessionUserID, &amp;mfaType)
                 if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2384,12 +2221,6 @@ func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid email.`)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id, username FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;username)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2439,12 +2270,6 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Invalid username.`)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id, email FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;email)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2491,12 +2316,6 @@ func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request)
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id, username FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;username)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2523,12 +2342,6 @@ func HandleSubRecoveryCode(response http.ResponseWriter, request *http.Request) 
         if err != nil </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_mfa INNER JOIN %s_recovery ON %s_mfa.user_id = %s_recovery.user_id INNER JOIN %s_accounts ON id = %s_recovery.user_id WHERE mfa_session = ? AND %s_mfa.used = 0 AND type = 'totp' AND %s_mfa.created &gt; CURRENT_TIMESTAMP - INTERVAL 1 HOUR AND code = ?", tablePrefix, tablePrefix, tablePrefix, tablePrefix, tablePrefix, tablePrefix, tablePrefix, tablePrefix), mfaCookie.Value, recoveryToken).Scan(&amp;userID)
                 if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                         http.Redirect(response, request, "/"+functionalPath+"/login?error=invalid", http.StatusSeeOther)
@@ -2562,12 +2375,6 @@ func HandleSubSessionRevoke(response http.ResponseWriter, request *http.Request)
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> {
-                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
                 err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
@@ -2654,6 +2461,7 @@ var (
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
+        db                    *sql.DB
         elevatedRedirectPages          = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
         sevMap                         = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
         gatehouseVersion      string   = "%VERSION%"
@@ -2681,6 +2489,7 @@ func main() <span class="cov0" title="0">{
         fmt.Println("                                                  ")
         fmt.Println("Version " + gatehouseVersion)
         InitDatabase(10)
+        defer db.Close()
         LoadTemplates()
         LoadFuncionalURIs()
 
@@ -2821,7 +2630,8 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
 }</span>
 
 func InitDatabase(n int) <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
+        var err error
+        db, err = sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
         if err != nil </span><span class="cov0" title="0">{
                 logMessage(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
                 os.Exit(1)
@@ -2834,12 +2644,19 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                         time.Sleep(5 * time.Second)
                         InitDatabase(n - 1)
                 }</span> else<span class="cov0" title="0"> {
+                        db.Close()
                         logMessage(0, "Failed to connect to database. Exiting...")
                         os.Exit(1)
                 }</span>
         } else<span class="cov8" title="1"> {
-                logMessage(4, "Creating database tables")
                 db.Close()
+                db, err = sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        logMessage(0, "Failed to open newly created database. Exiting...")
+                        os.Exit(1)
+                }</span>
+                <span class="cov8" title="1">logMessage(4, "Creating database tables")
+                db.SetConnMaxIdleTime(10 * time.Second)
 
                 CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL, `username_changed` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
 
@@ -2851,20 +2668,12 @@ func InitDatabase(n int) <span class="cov8" title="1">{
 
                 CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_mfa` (`mfa_session` VARCHAR(32) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `type` VARCHAR(8) NOT NULL, `token` VARCHAR(6) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`mfa_session`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
 
-                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_recovery` (`user_id` VARCHAR(8) NOT NULL, `code` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`user_id`, `code`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
-
-        }</span>
+                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_recovery` (`user_id` VARCHAR(8) NOT NULL, `code` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`user_id`, `code`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))</span>
+        }
 }
 
 func CreateDatabaseTable(tableSql string) <span class="cov8" title="1">{
-        db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
-        if err != nil </span><span class="cov0" title="0">{
-                logMessage(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
-                os.Exit(1)
-        }</span>
-        <span class="cov8" title="1">defer db.Close()
-
-        _, err = db.Exec(tableSql)
+        _, err := db.Exec(tableSql)
         if err != nil </span><span class="cov0" title="0">{
                 logMessage(0, fmt.Sprintf("Failed to create required table: %s", err.Error()))
                 os.Exit(1)
@@ -2872,7 +2681,7 @@ func CreateDatabaseTable(tableSql string) <span class="cov8" title="1">{
 }
 
 func ServePage(response http.ResponseWriter, pageStruct GatehouseForm) <span class="cov8" title="1">{
-        err := formTemplate.Execute(response, confirmEmailPage)
+        err := formTemplate.Execute(response, pageStruct)
         if err != nil </span><span class="cov0" title="0">{
                 logMessage(1, fmt.Sprintf("Error rendering page: %s", err.Error()))
                 ServeErrorPage(response)
@@ -2887,7 +2696,7 @@ func ServeErrorPage(response http.ResponseWriter) <span class="cov0" title="0">{
                 "",
                 []GatehouseFormElement{
                         FormCreateDivider(),
-                        FormCreateHint(fmt.Sprintf("We're currently experiencing issues. Please try again later.")),
+                        FormCreateHint("We're currently experiencing issues. Please try again later."),
                         FormCreateButtonLink("/", "Back to site"),
                         FormCreateDivider(),
                 },
