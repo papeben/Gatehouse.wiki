@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (69.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (33.1%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (31.7%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
 				
@@ -631,7 +631,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1482,7 +1482,7 @@ func HandleLogout(response http.ResponseWriter, request *http.Request) <span cla
                 innerform = append(innerform, FormCreateButtonLink("/"+functionalPath+"/register", "Create an Account"))
         }</span>
 
-        <span class="cov8" title="1">var logoutPage = GatehouseForm{ // Define login page
+        <span class="cov8" title="1">var logoutPage = GatehouseForm{
                 appName + " - Sign Out",
                 "Goodbye",
                 "",
@@ -2645,6 +2645,67 @@ func HandleSubRecoveryCode(response http.ResponseWriter, request *http.Request) 
                 }
         }
 }
+
+func HandleSubSessionRevoke(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        var (
+                validSession bool = false
+                userID       string
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession = IsValidSession(sessionCookie.Value)
+        }</span>
+
+        <span class="cov0" title="0">if !allowSessionRevoke </span><span class="cov0" title="0">{
+                response.WriteHeader(400)
+                fmt.Fprint(response, `Feature Disabled.`)
+        }</span> else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+        }</span> else<span class="cov0" title="0"> {
+                db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
+                if err != nil </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                }
+                <span class="cov0" title="0">defer db.Close()
+
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ?", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID)
+                if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
+                        panic(err)</span>
+                } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                        response.WriteHeader(400)
+                        fmt.Fprint(response, `Invalid request.`)
+                }</span> else<span class="cov0" title="0"> {
+                        _, err = db.Exec(fmt.Sprintf("DELETE FROM %s_sessions WHERE user_id = ?", tablePrefix), userID)
+                        if err != nil </span><span class="cov0" title="0">{
+                                panic(err)</span>
+                        } else<span class="cov0" title="0"> {
+                                var logoutPage = GatehouseForm{
+                                        appName + " - Sign Out",
+                                        "Signed Out All Devices",
+                                        "",
+                                        "",
+                                        []GatehouseFormElement{
+                                                FormCreateDivider(),
+                                                FormCreateHint("You have signed out all devices."),
+                                                FormCreateButtonLink("/", "Back to site"),
+                                                FormCreateDivider(),
+                                                FormCreateButtonLink("/"+functionalPath+"/login", "Sign In"),
+                                        },
+                                        []OIDCButton{},
+                                        functionalPath,
+                                }
+
+                                http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
+                                err := formTemplate.Execute(response, logoutPage)
+                                if err != nil </span><span class="cov0" title="0">{
+                                        panic(err)</span>
+                                }
+                        }
+                }
+        }
+}
 </pre>
 		
 		<pre class="file" id="file5" style="display: none">package main
@@ -2855,6 +2916,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/submit/changeusername": HandleSubUsernameChange,
                         "/" + functionalPath + "/submit/deleteaccount":  HandleSubDeleteAccount,
                         "/" + functionalPath + "/submit/recoverycode":   HandleSubRecoveryCode,
+                        "/" + functionalPath + "/submit/revokesessions": HandleSubSessionRevoke,
                 },
         }
 }</span>
