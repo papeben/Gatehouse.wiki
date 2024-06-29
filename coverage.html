@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (77.2%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (76.9%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
@@ -86,7 +86,7 @@ import (
         "time"
 )
 
-func log(severity int, message string) <span class="cov8" title="1">{
+func logMessage(severity int, message string) <span class="cov8" title="1">{
         var moment = time.Now()
 
         if severity &lt;= logVerbosity </span><span class="cov8" title="1">{
@@ -120,7 +120,7 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
         }
         <span class="cov8" title="1">defer db.Close()
 
-        log(4, fmt.Sprintf("User %s (%s) authenticated", userID, request.RemoteAddr))
+        logMessage(4, fmt.Sprintf("User %s (%s) authenticated", userID, request.RemoteAddr))
 
         _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
@@ -142,7 +142,7 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
                 } else<span class="cov8" title="1"> {
                         err = sendMail(email, "Sign In - New Device", username, fmt.Sprintf("A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately."), "", "")
                         if err != nil </span><span class="cov0" title="0">{
-                                log(3, fmt.Sprintf("User %s was not notified of new device sign in.", username))
+                                logMessage(3, fmt.Sprintf("User %s was not notified of new device sign in.", username))
                         }</span>
                 }
         }
@@ -264,7 +264,7 @@ func SendEmailConfirmationCode(userID string, email string, username string) <sp
         // Email code
         <span class="cov8" title="1">err = sendMail(email, "Confirm your Email Address", username, fmt.Sprintf("Thank you for signing up to %s! Please confirm your email by clicking the link below:", appName), fmt.Sprintf("%s/%s/confirmcode?c=%s", webDomain, functionalPath, code), "If you did not request this action, please ignore this email.")
         if err != nil </span><span class="cov0" title="0">{
-                log(1, fmt.Sprintf("Email confirmation link for user %s did not send!!!", userID))
+                logMessage(1, fmt.Sprintf("Email confirmation link for user %s did not send!!!", userID))
         }</span>
 }
 
@@ -363,9 +363,9 @@ func sendMail(to string, subject string, recipient string, message string, link 
         }</span>
 
         <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
-                log(2, fmt.Sprintf("Error sending '%s' email to '%s': %s", subject, to, err.Error()))
+                logMessage(2, fmt.Sprintf("Error sending '%s' email to '%s': %s", subject, to, err.Error()))
         }</span> else<span class="cov8" title="1"> {
-                log(4, fmt.Sprintf("Email '%s' to %s via %s:%s", subject, to, smtpHost, smtpPort))
+                logMessage(4, fmt.Sprintf("Email '%s' to %s via %s:%s", subject, to, smtpHost, smtpPort))
         }</span>
         <span class="cov8" title="1">return err</span>
 }
@@ -396,7 +396,7 @@ func ResetPasswordRequest(email string) bool <span class="cov8" title="1">{
 
                 <span class="cov8" title="1">err = sendMail(strings.ToLower(email), "Password Reset Request", username, fmt.Sprintf("Click the link below to reset your %s password:", appName), fmt.Sprintf("%s/%s/resetpassword?c=%s", webDomain, functionalPath, resetCode), "If you did not request this action, please disregard this email.")
                 if err != nil </span><span class="cov0" title="0">{
-                        log(3, fmt.Sprintf("Password reset request for %s was not sent.", username))
+                        logMessage(3, fmt.Sprintf("Password reset request for %s was not sent.", username))
                 }</span>
                 <span class="cov8" title="1">return true</span>
         }
@@ -618,7 +618,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -1382,7 +1382,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         if tokenError == nil </span><span class="cov8" title="1">{
                 validSession, userId, userEmail, emailConfirmed = IsValidSessionWithInfo(tokenCookie.Value)
                 if !validSession </span><span class="cov0" title="0">{
-                        log(3, fmt.Sprintf("Client %s presented an invalid session token", request.RemoteAddr))
+                        logMessage(3, fmt.Sprintf("Client %s presented an invalid session token", request.RemoteAddr))
                         http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
                 }</span>
         }
@@ -1405,7 +1405,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
                 proxied = "Redirected"
         }</span>
 
-        <span class="cov8" title="1">log(4, fmt.Sprintf("%s(%s) (%s) %s %s %d %s %s", userId, userEmail, request.RemoteAddr, proxied, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
+        <span class="cov8" title="1">logMessage(4, fmt.Sprintf("%s(%s) (%s) %s %s %d %s %s", userId, userEmail, request.RemoteAddr, proxied, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
 }
 
 func sliceContainsPath(slice []string, path string) bool <span class="cov8" title="1">{
@@ -1521,7 +1521,7 @@ func HandleRecoveryCode(response http.ResponseWriter, request *http.Request) <sp
                         if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                                 http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
                         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
-                                log(1, fmt.Sprintf("Error connecting to database: %s", err.Error()))
+                                logMessage(1, fmt.Sprintf("Error connecting to database: %s", err.Error()))
                                 ServeErrorPage(response)
                         }</span> else<span class="cov0" title="0"> {
                                 ServePage(response, mfaRecoveryCodePage)
@@ -2228,7 +2228,7 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                                 if enableMFAAlerts </span><span class="cov8" title="1">{
                                         err = sendMail(email, "MFA Device Added", username, "You have successfully added an MFA device to your account.", "", "")
                                         if err != nil </span><span class="cov0" title="0">{
-                                                log(3, fmt.Sprintf("User %s was not sent MFA added email.", userID))
+                                                logMessage(3, fmt.Sprintf("User %s was not sent MFA added email.", userID))
                                         }</span>
                                 }
                         } else<span class="cov8" title="1"> {
@@ -2346,7 +2346,7 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
                         if enableMFAAlerts </span><span class="cov0" title="0">{
                                 err = sendMail(email, "MFA Device Removed", username, "You have successfully removed an MFA device to your account.", "", "If you did not request this action, change your password immediately.")
                                 if err != nil </span><span class="cov0" title="0">{
-                                        log(3, fmt.Sprintf("User %s was not sent MFA removed email.", sessionUserID))
+                                        logMessage(3, fmt.Sprintf("User %s was not sent MFA removed email.", sessionUserID))
                                 }</span>
                         }
                 }
@@ -2461,7 +2461,7 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                         <span class="cov0" title="0">ServePage(response, confirmedUsernameChangePage)
                         err = sendMail(email, "Username Changed", username, "Your username has been changed successfully. You will be able to change your username again after 30 days.", "", "If you did not perform this action, please change your password immediately.")
                         if err != nil </span><span class="cov0" title="0">{
-                                log(3, fmt.Sprintf("User %s was not notified of username change.", username))
+                                logMessage(3, fmt.Sprintf("User %s was not notified of username change.", username))
                         }</span>
                 }
         }
@@ -2686,7 +2686,7 @@ func main() <span class="cov0" title="0">{
 
         url, err := url.Parse("http://" + backendServerAddr + ":" + backendServerPort) // Validate backend URL
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Unable to start listening: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Unable to start listening: %s", err.Error()))
                 os.Exit(1)
         }</span>
         <span class="cov0" title="0">proxy = httputil.NewSingleHostReverseProxy(url)
@@ -2698,10 +2698,10 @@ func main() <span class="cov0" title="0">{
                 Addr:              ":" + listenPort,
                 ReadHeaderTimeout: 10 * time.Second,
         }
-        log(4, fmt.Sprintf("Listening for incoming requests on %s", server.Addr))
+        logMessage(4, fmt.Sprintf("Listening for incoming requests on %s", server.Addr))
         err = server.ListenAndServe()
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Server error: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Server error: %s", err.Error()))
         }</span>
 }
 
@@ -2710,7 +2710,7 @@ func envWithDefault(variableName string, defaultString string) string <span clas
         if len(val) == 0 </span><span class="cov8" title="1">{
                 return defaultString
         }</span> else<span class="cov8" title="1"> {
-                log(5, fmt.Sprintf("Loaded %s value '%s'", variableName, val))
+                logMessage(5, fmt.Sprintf("Loaded %s value '%s'", variableName, val))
                 return val
         }</span>
 }
@@ -2738,13 +2738,13 @@ func envWithDefaultBool(variableName string, defaultBool bool) bool <span class=
         if len(val) == 0 </span><span class="cov8" title="1">{
                 return defaultBool
         }</span> else<span class="cov8" title="1"> if listContains(trueValues, strings.ToLower(val)) </span><span class="cov8" title="1">{
-                log(5, fmt.Sprintf("Loaded %s value 'true'", variableName))
+                logMessage(5, fmt.Sprintf("Loaded %s value 'true'", variableName))
                 return true
         }</span> else<span class="cov8" title="1"> if listContains(falseValues, strings.ToLower(val)) </span><span class="cov8" title="1">{
-                log(5, fmt.Sprintf("Loaded %s value 'false'", variableName))
+                logMessage(5, fmt.Sprintf("Loaded %s value 'false'", variableName))
                 return false
         }</span> else<span class="cov0" title="0"> {
-                log(3, fmt.Sprintf("Invalid true/false value set for %s\n", variableName))
+                logMessage(3, fmt.Sprintf("Invalid true/false value set for %s\n", variableName))
                 os.Exit(1)
                 return false
         }</span>
@@ -2763,19 +2763,19 @@ func LoadTemplates() <span class="cov8" title="1">{
         var err error
         formTemplate, err = template.ParseFiles("assets/form.html") // Preload form page template into memory
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Unable to load HTML template from assets/form.html: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Unable to load HTML template from assets/form.html: %s", err.Error()))
                 os.Exit(1)
         }</span>
 
         <span class="cov8" title="1">emailTemplate, err = template.ParseFiles("assets/email.html") // Preload email template into memory
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Unable to load HTML template from assets/email.html: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Unable to load HTML template from assets/email.html: %s", err.Error()))
                 os.Exit(1)
         }</span>
 
         <span class="cov8" title="1">dashTemplate, err = template.ParseFiles("assets/dashboard.html") // Preload dashboard template into memory
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Unable to load HTML template from assets/dashboard.html: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Unable to load HTML template from assets/dashboard.html: %s", err.Error()))
                 os.Exit(1)
         }</span>
 }
@@ -2823,22 +2823,22 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
 func InitDatabase(n int) <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
                 os.Exit(1)
         }</span>
         <span class="cov8" title="1">_, err = db.Exec(fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", mysqlDatabase))
         if err != nil </span><span class="cov0" title="0">{
                 if n &gt; 1 </span><span class="cov0" title="0">{
-                        log(2, "Failed to connect to database! Trying again in 5 seconds...")
+                        logMessage(2, "Failed to connect to database! Trying again in 5 seconds...")
                         db.Close()
                         time.Sleep(5 * time.Second)
                         InitDatabase(n - 1)
                 }</span> else<span class="cov0" title="0"> {
-                        log(0, "Failed to connect to database. Exiting...")
+                        logMessage(0, "Failed to connect to database. Exiting...")
                         os.Exit(1)
                 }</span>
         } else<span class="cov8" title="1"> {
-                log(4, "Creating database tables")
+                logMessage(4, "Creating database tables")
                 db.Close()
 
                 CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL, `username_changed` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
@@ -2859,14 +2859,14 @@ func InitDatabase(n int) <span class="cov8" title="1">{
 func CreateDatabaseTable(tableSql string) <span class="cov8" title="1">{
         db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/", mysqlUser, mysqlPassword, mysqlHost, mysqlPort))
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Failed to connect to create database connection: %s", err.Error()))
                 os.Exit(1)
         }</span>
         <span class="cov8" title="1">defer db.Close()
 
         _, err = db.Exec(tableSql)
         if err != nil </span><span class="cov0" title="0">{
-                log(0, fmt.Sprintf("Failed to create required table: %s", err.Error()))
+                logMessage(0, fmt.Sprintf("Failed to create required table: %s", err.Error()))
                 os.Exit(1)
         }</span>
 }
@@ -2874,7 +2874,7 @@ func CreateDatabaseTable(tableSql string) <span class="cov8" title="1">{
 func ServePage(response http.ResponseWriter, pageStruct GatehouseForm) <span class="cov8" title="1">{
         err := formTemplate.Execute(response, confirmEmailPage)
         if err != nil </span><span class="cov0" title="0">{
-                log(1, fmt.Sprintf("Error rendering page: %s", err.Error()))
+                logMessage(1, fmt.Sprintf("Error rendering page: %s", err.Error()))
                 ServeErrorPage(response)
         }</span>
 }
@@ -2897,7 +2897,7 @@ func ServeErrorPage(response http.ResponseWriter) <span class="cov0" title="0">{
         response.WriteHeader(500)
         err := formTemplate.Execute(response, errorPage)
         if err != nil </span><span class="cov0" title="0">{
-                log(1, fmt.Sprintf("Error rendering error page: %s", err.Error()))
+                logMessage(1, fmt.Sprintf("Error rendering error page: %s", err.Error()))
                 fmt.Fprint(response, `Internal Error.`)
         }</span>
 }
