@@ -2468,6 +2468,7 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                 validCriticalSession bool = false
                 userID               string
                 username             string
+                email                string
         )
 
         username = strings.ToLower(request.FormValue("newUsername"))
@@ -2498,7 +2499,7 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                 }
                 <span class="cov0" title="0">defer db.Close()
 
-                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID)
+                err = db.QueryRow(fmt.Sprintf("SELECT user_id, email FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userID, &amp;email)
                 if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
                         panic(err)</span>
                 } else<span class="cov0" title="0"> if err == sql.ErrNoRows </span><span class="cov0" title="0">{
@@ -2515,6 +2516,7 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
+                        <span class="cov0" title="0">sendMail(email, "Username Changed", username, "Your username has been changed successfully. You will be able to change your username again after 30 days.", "", "If you did not perform this action, please change your password immediately.")</span>
                 }
         }
 }
