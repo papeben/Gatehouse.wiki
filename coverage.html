@@ -57,15 +57,15 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/audit.go (100.0%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/authentication.go (75.5%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/authentication.go (77.2%)</option>
 				
 				<option value="file2">github.com/papeben/Gatehouse/crypto.go (75.9%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (90.9%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (32.2%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (33.5%)</option>
 				
-				<option value="file5">github.com/papeben/Gatehouse/main.go (45.8%)</option>
+				<option value="file5">github.com/papeben/Gatehouse/main.go (43.6%)</option>
 				
 				</select>
 			</div>
@@ -518,28 +518,6 @@ func IsValidPassword(password string) bool <span class="cov8" title="1">{
                 }
         }
         <span class="cov8" title="1">return hasDigit</span>
-}
-
-func ReturnErrorPage(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
-        var errorPage GatehouseForm = GatehouseForm{ // Define forgot password page
-                appName + " - Error Occurred",
-                "Error Occurred",
-                "",
-                "",
-                []GatehouseFormElement{
-                        FormCreateDivider(),
-                        FormCreateHint(fmt.Sprintf("We're currently experiencing issues. Please try again later.")),
-                        FormCreateButtonLink("/", "Back to site"),
-                        FormCreateDivider(),
-                },
-                []OIDCButton{},
-                functionalPath,
-        }
-        response.WriteHeader(500)
-        err := formTemplate.Execute(response, errorPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
 }
 </pre>
 		
@@ -1488,10 +1466,7 @@ func HandleLogin(response http.ResponseWriter, request *http.Request) <span clas
                 functionalPath,
         }
 
-        err := formTemplate.Execute(response, loginPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
+        ServePage(response, loginPage)</span>
 }
 
 func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -1522,18 +1497,12 @@ func HandleLogout(response http.ResponseWriter, request *http.Request) <span cla
                 functionalPath,
         }
 
-        err := formTemplate.Execute(response, logoutPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
+        ServePage(response, logoutPage)</span>
 }
 
 func HandleForgotPassword(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
-        err := formTemplate.Execute(response, forgotPasswordPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-}
+        ServePage(response, forgotPasswordPage)
+}</span>
 
 func HandleRecoveryCode(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
         var (
@@ -1545,60 +1514,42 @@ func HandleRecoveryCode(response http.ResponseWriter, request *http.Request) <sp
         }</span> else<span class="cov0" title="0"> {
                 db, err := sql.Open("mysql", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", mysqlUser, mysqlPassword, mysqlHost, mysqlPort, mysqlDatabase))
                 if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-                <span class="cov0" title="0">defer db.Close()
-
-                err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ? AND used = 0 AND type = 'totp'", tablePrefix), mfaCookie.Value).Scan(&amp;userID)
-                if err == sql.ErrNoRows </span><span class="cov0" title="0">{
-                        http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
-                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                } else<span class="cov0" title="0"> {
-                        err := formTemplate.Execute(response, mfaRecoveryCodePage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
+                        ServeErrorPage(response)
+                }</span> else<span class="cov0" title="0"> {
+                        defer db.Close()
+                        err = db.QueryRow(fmt.Sprintf("SELECT user_id FROM %s_mfa WHERE mfa_session = ? AND used = 0 AND type = 'totp'", tablePrefix), mfaCookie.Value).Scan(&amp;userID)
+                        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                                http.Redirect(response, request, "/"+functionalPath+"/login", http.StatusSeeOther)
+                        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                                log(1, fmt.Sprintf("Error connecting to database: %s", err.Error()))
+                                ServeErrorPage(response)
+                        }</span> else<span class="cov0" title="0"> {
+                                ServePage(response, mfaRecoveryCodePage)
+                        }</span>
                 }
         }
 }
 
 func HandleConfirmEmail(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
-        err := formTemplate.Execute(response, confirmEmailPage)
-        if err != nil </span><span class="cov0" title="0">{
-                panic(err)</span>
-        }
-}
+        ServePage(response, confirmEmailPage)
+}</span>
 
 func HandleRegister(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         if allowRegistration </span><span class="cov8" title="1">{
-                err := formTemplate.Execute(response, registrationPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
-
+                ServePage(response, registrationPage)
+        }</span> else<span class="cov0" title="0"> {
+                ServePage(response, disabledFeaturePage)
+        }</span>
 }
 
 func HandleConfirmEmailCode(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         emailCode := request.URL.Query().Get("c")
         if ConfirmEmailCode(emailCode) </span><span class="cov8" title="1">{
-                err := formTemplate.Execute(response, confirmedEmailPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov8" title="1"> {
+                ServePage(response, confirmedEmailPage)
+        }</span> else<span class="cov8" title="1"> {
                 response.WriteHeader(400)
-                err := formTemplate.Execute(response, linkExpired)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, linkExpired)
+        }</span>
 }
 
 func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -1606,16 +1557,10 @@ func HandlePasswordResetCode(response http.ResponseWriter, request *http.Request
         if resetCode != "" &amp;&amp; IsValidResetCode(resetCode) </span><span class="cov8" title="1">{
                 customResetPage := resetPage
                 customResetPage.FormAction += fmt.Sprintf("?c=%s", resetCode)
-                err := formTemplate.Execute(response, customResetPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, linkExpired)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, customResetPage)
+        }</span> else<span class="cov0" title="0"> {
+                ServePage(response, linkExpired)
+        }</span>
 }
 
 func HandleResendConfirmation(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -1623,19 +1568,13 @@ func HandleResendConfirmation(response http.ResponseWriter, request *http.Reques
         if err != nil </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
         }</span> else<span class="cov8" title="1"> if IsValidSession(tokenCookie.Value) &amp;&amp; PendingEmailApproval(tokenCookie.Value) &amp;&amp; ResendConfirmationEmail(tokenCookie.Value) </span><span class="cov8" title="1">{
-                err := formTemplate.Execute(response, resendConfirmationPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov8" title="1"> if IsValidSession(tokenCookie.Value) &amp;&amp; !PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
+                ServePage(response, resendConfirmationPage)
+        }</span> else<span class="cov8" title="1"> if IsValidSession(tokenCookie.Value) &amp;&amp; !PendingEmailApproval(tokenCookie.Value) </span><span class="cov0" title="0">{
                 http.Redirect(response, request, "/", http.StatusSeeOther)
         }</span> else<span class="cov8" title="1"> {
                 response.WriteHeader(400)
-                err := formTemplate.Execute(response, linkExpired)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, linkExpired)
+        }</span>
 }
 
 func HandleIsUsernameTaken(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -1656,11 +1595,8 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
         }</span>
 
         <span class="cov8" title="1">if !allowMobileMFA </span><span class="cov0" title="0">{
-                err = formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
@@ -1723,10 +1659,7 @@ func HandleAddMFA(response http.ResponseWriter, request *http.Request) <span cla
                                 []OIDCButton{},
                                 functionalPath,
                         }
-                        err = formTemplate.Execute(response, enrolPage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
+                        ServePage(response, enrolPage)</span>
                 }
         }
 }
@@ -1752,11 +1685,8 @@ func HandleElevateSession(response http.ResponseWriter, request *http.Request) <
         }</span> else<span class="cov0" title="0"> {
                 var editedPage GatehouseForm = elevateSessionPage
                 editedPage.FormAction = path.Join("/", functionalPath, fmt.Sprintf("/submit/elevate?t=%s", target))
-                err := formTemplate.Execute(response, editedPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, editedPage)
+        }</span>
 }
 
 func HandleRemoveMFA(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
@@ -1781,11 +1711,8 @@ func HandleRemoveMFA(response http.ResponseWriter, request *http.Request) <span 
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=removemfa"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, mfaRemovePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, mfaRemovePage)
+        }</span>
 }
 
 func HandleManage(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
@@ -1908,21 +1835,15 @@ func HandleChangeEmail(response http.ResponseWriter, request *http.Request) <spa
         }</span>
 
         <span class="cov0" title="0">if !allowEmailChange </span><span class="cov0" title="0">{
-                err := formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=changeemail"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, emailChangePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, emailChangePage)
+        }</span>
 }
 
 func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
@@ -1943,11 +1864,8 @@ func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <
         }</span>
 
         <span class="cov0" title="0">if !allowUsernameChange </span><span class="cov0" title="0">{
-                err := formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
@@ -1961,18 +1879,12 @@ func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <
 
                 err = db.QueryRow(fmt.Sprintf("SELECT id FROM %s_accounts INNER JOIN %s_sessions ON user_id = id WHERE session_token = ? AND username_changed &lt; CURRENT_TIMESTAMP - INTERVAL 30 DAY", tablePrefix, tablePrefix), sessionCookie.Value).Scan(&amp;userId)
                 if err == sql.ErrNoRows </span><span class="cov0" title="0">{
-                        err = formTemplate.Execute(response, usernameChangeBlockedPage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
-                } else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                        ServePage(response, usernameChangeBlockedPage)
+                }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
                         panic(err)</span>
                 } else<span class="cov0" title="0"> {
-                        err = formTemplate.Execute(response, usernameChangePage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
-                }
+                        ServePage(response, usernameChangePage)
+                }</span>
 
         }
 }
@@ -1994,21 +1906,15 @@ func HandleDeleteAccount(response http.ResponseWriter, request *http.Request) <s
         }</span>
 
         <span class="cov0" title="0">if !allowDeleteAccount </span><span class="cov0" title="0">{
-                err := formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> if !validCriticalSession </span><span class="cov0" title="0">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "elevate?t=deleteaccount"), http.StatusSeeOther)
         }</span> else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, deleteAccountPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, deleteAccountPage)
+        }</span>
 }
 
 func HandleSessionRevoke(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
@@ -2022,15 +1928,12 @@ func HandleSessionRevoke(response http.ResponseWriter, request *http.Request) <s
         }</span>
 
         <span class="cov0" title="0">if !allowSessionRevoke </span><span class="cov0" title="0">{
-                err := formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov0" title="0"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov0" title="0"> {
-                var deleteAccountPage = GatehouseForm{
+                var sessionRevokePage = GatehouseForm{
                         appName + " - Sign Out All Devices",
                         "Sign Out All Devices",
                         "/" + functionalPath + "/submit/revokesessions",
@@ -2049,11 +1952,8 @@ func HandleSessionRevoke(response http.ResponseWriter, request *http.Request) <s
                         functionalPath,
                 }
 
-                err := formTemplate.Execute(response, deleteAccountPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, sessionRevokePage)
+        }</span>
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -2105,23 +2005,17 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                                 <span class="cov8" title="1">err = sendMail(strings.ToLower(email), "Sign In - OTP", username, fmt.Sprintf("Your OTP code for %s is: %s", appName, mfaToken), "", "&lt;b&gt;If you did not request this action, please change your password immediately.&lt;/b&gt;")
 
                                 if err != nil </span><span class="cov0" title="0">{
-                                        ReturnErrorPage(response, request)
+                                        ServeErrorPage(response)
                                 }</span> else<span class="cov8" title="1"> {
-                                        err = formTemplate.Execute(response, mfaEmailPage)
-                                        if err != nil </span><span class="cov0" title="0">{
-                                                panic(err)</span>
-                                        }
-                                }
+                                        ServePage(response, mfaEmailPage)
+                                }</span>
 
                         } else<span class="cov8" title="1"> {
                                 _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_mfa (mfa_session, type, user_id, token) VALUES (?, ?, ?, ?)", tablePrefix), sessionToken, "totp", userID, "")
                                 if err != nil </span><span class="cov0" title="0">{
                                         panic(err)</span>
                                 }
-                                <span class="cov8" title="1">err = formTemplate.Execute(response, mfaTokenPage)
-                                if err != nil </span><span class="cov0" title="0">{
-                                        panic(err)</span>
-                                }
+                                <span class="cov8" title="1">ServePage(response, mfaTokenPage)</span>
                         }
                 } else<span class="cov0" title="0"> {
                         AuthenticateRequestor(response, request, userID)
@@ -2173,16 +2067,10 @@ func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) 
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Feature Disabled.`)
         }</span> else<span class="cov8" title="1"> if ResetPasswordRequest(email) </span><span class="cov8" title="1">{
-                err := formTemplate.Execute(response, resetSentPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov0" title="0"> {
-                err := formTemplate.Execute(response, resetNotSentPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        }
+                ServePage(response, resetSentPage)
+        }</span> else<span class="cov0" title="0"> {
+                ServePage(response, resetNotSentPage)
+        }</span>
 }
 
 func HandleSubReset(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
@@ -2209,10 +2097,7 @@ func HandleSubReset(response http.ResponseWriter, request *http.Request) <span c
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
-                        <span class="cov8" title="1">err := formTemplate.Execute(response, resetSuccessPage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
+                        <span class="cov8" title="1">ServePage(response, resetSuccessPage)</span>
                 }
         } else<span class="cov8" title="1"> {
                 response.WriteHeader(400)
@@ -2281,11 +2166,8 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
         }</span>
 
         <span class="cov8" title="1">if !allowMobileMFA </span><span class="cov0" title="0">{
-                err = formTemplate.Execute(response, disabledFeaturePage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
-        } else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
+                ServePage(response, disabledFeaturePage)
+        }</span> else<span class="cov8" title="1"> if !validSession </span><span class="cov0" title="0">{
                 response.WriteHeader(403)
                 fmt.Fprint(response, `Unauthorized.`)
         }</span> else<span class="cov8" title="1"> {
@@ -2342,11 +2224,8 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                                         functionalPath,
                                 }
 
-                                err = formTemplate.Execute(response, mfaValidatedPage)
-                                if err != nil </span><span class="cov0" title="0">{
-                                        panic(err)</span>
-                                }
-                                <span class="cov8" title="1">if enableMFAAlerts </span><span class="cov8" title="1">{
+                                ServePage(response, mfaValidatedPage)
+                                if enableMFAAlerts </span><span class="cov8" title="1">{
                                         err = sendMail(email, "MFA Device Added", username, "You have successfully added an MFA device to your account.", "", "")
                                         if err != nil </span><span class="cov0" title="0">{
                                                 log(3, fmt.Sprintf("User %s was not sent MFA added email.", userID))
@@ -2354,11 +2233,8 @@ func HandleSubMFAValidate(response http.ResponseWriter, request *http.Request) <
                                 }
                         } else<span class="cov8" title="1"> {
                                 response.WriteHeader(400)
-                                err = formTemplate.Execute(response, mfaFailedPage)
-                                if err != nil </span><span class="cov0" title="0">{
-                                        panic(err)</span>
-                                }
-                        }
+                                ServePage(response, mfaFailedPage)
+                        }</span>
                 }
         }
 }
@@ -2466,11 +2342,8 @@ func HandleSubRemoveMFA(response http.ResponseWriter, request *http.Request) <sp
                         if err != nil </span><span class="cov0" title="0">{
                                 panic(err)</span>
                         }
-                        <span class="cov0" title="0">err = formTemplate.Execute(response, mfaRemovedPage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
-                        <span class="cov0" title="0">if enableMFAAlerts </span><span class="cov0" title="0">{
+                        <span class="cov0" title="0">ServePage(response, mfaRemovedPage)
+                        if enableMFAAlerts </span><span class="cov0" title="0">{
                                 err = sendMail(email, "MFA Device Removed", username, "You have successfully removed an MFA device to your account.", "", "If you did not request this action, change your password immediately.")
                                 if err != nil </span><span class="cov0" title="0">{
                                         log(3, fmt.Sprintf("User %s was not sent MFA removed email.", sessionUserID))
@@ -2531,10 +2404,7 @@ func HandleSubEmailChange(response http.ResponseWriter, request *http.Request) <
                 }
 
                 <span class="cov0" title="0">SendEmailConfirmationCode(userID, email, username)
-                err = formTemplate.Execute(response, confirmEmailPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
+                ServePage(response, confirmEmailPage)</span>
         }
 }
 
@@ -2588,11 +2458,8 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
                         }
 
                         // SendEmailConfirmationCode(userID, email, username)
-                        <span class="cov0" title="0">err = formTemplate.Execute(response, confirmedUsernameChangePage)
-                        if err != nil </span><span class="cov0" title="0">{
-                                panic(err)</span>
-                        }
-                        <span class="cov0" title="0">err = sendMail(email, "Username Changed", username, "Your username has been changed successfully. You will be able to change your username again after 30 days.", "", "If you did not perform this action, please change your password immediately.")
+                        <span class="cov0" title="0">ServePage(response, confirmedUsernameChangePage)
+                        err = sendMail(email, "Username Changed", username, "Your username has been changed successfully. You will be able to change your username again after 30 days.", "", "If you did not perform this action, please change your password immediately.")
                         if err != nil </span><span class="cov0" title="0">{
                                 log(3, fmt.Sprintf("User %s was not notified of username change.", username))
                         }</span>
@@ -2643,10 +2510,7 @@ func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request)
                         }
                 }
 
-                <span class="cov0" title="0">err = formTemplate.Execute(response, deletedAccountPage)
-                if err != nil </span><span class="cov0" title="0">{
-                        panic(err)</span>
-                }
+                <span class="cov0" title="0">ServePage(response, deletedAccountPage)</span>
         }
 }
 
@@ -2732,11 +2596,8 @@ func HandleSubSessionRevoke(response http.ResponseWriter, request *http.Request)
                                 }
 
                                 http.SetCookie(response, &amp;http.Cookie{Name: sessionCookieName, Value: "", Path: "/", MaxAge: -1})
-                                err := formTemplate.Execute(response, logoutPage)
-                                if err != nil </span><span class="cov0" title="0">{
-                                        panic(err)</span>
-                                }
-                        }
+                                ServePage(response, logoutPage)
+                        }</span>
                 }
         }
 }
@@ -2793,19 +2654,19 @@ var (
         dashTemplate          *template.Template
         functionalURIs        map[string]map[string]interface{}
         proxy                 *httputil.ReverseProxy
-        elevatedRedirectPages        = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
-        sevMap                       = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
-        gatehouseVersion      string = "%VERSION%"
-        allowRegistration     bool   = envWithDefaultBool("ALLOW_REGISTRATION", true)
-        allowUsernameLogin    bool   = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
-        allowPasswordReset    bool   = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
-        allowMobileMFA        bool   = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
-        allowUsernameChange   bool   = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
-        allowEmailChange      bool   = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
-        allowDeleteAccount    bool   = envWithDefaultBool("ALLOW_DELETE_ACCOUNT", true)
-        allowSessionRevoke    bool   = envWithDefaultBool("ALLOW_SESSION_REVOKE", true)
-        enableLoginAlerts     bool   = envWithDefaultBool("ENABLE_LOGIN_ALERTS", true)
-        enableMFAAlerts       bool   = envWithDefaultBool("ENABLE_MFA_ALERTS", true)
+        elevatedRedirectPages          = []string{"removemfa", "changeemail", "deleteaccount", "changeusername"}
+        sevMap                         = [6]string{"FATAL", "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}
+        gatehouseVersion      string   = "%VERSION%"
+        allowRegistration     bool     = envWithDefaultBool("ALLOW_REGISTRATION", true)
+        allowUsernameLogin    bool     = envWithDefaultBool("ALLOW_USERNAME_LOGIN", true)
+        allowPasswordReset    bool     = envWithDefaultBool("ALLOW_PASSWORD_RESET", true)
+        allowMobileMFA        bool     = envWithDefaultBool("ALLOW_MOBILE_MFA", true)
+        allowUsernameChange   bool     = envWithDefaultBool("ALLOW_USERNAME_CHANGE", true)
+        allowEmailChange      bool     = envWithDefaultBool("ALLOW_EMAIL_CHANGE", true)
+        allowDeleteAccount    bool     = envWithDefaultBool("ALLOW_DELETE_ACCOUNT", true)
+        allowSessionRevoke    bool     = envWithDefaultBool("ALLOW_SESSION_REVOKE", true)
+        enableLoginAlerts     bool     = envWithDefaultBool("ENABLE_LOGIN_ALERTS", true)
+        enableMFAAlerts       bool     = envWithDefaultBool("ENABLE_MFA_ALERTS", true)
         publicPages           string   = envWithDefault("PUBLIC_PAGES", "")
         publicPageList        []string = strings.Split(publicPages, ",")
 )
@@ -3010,6 +2871,37 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                         os.Exit(1)
                 }</span>
         }
+}
+
+func ServePage(response http.ResponseWriter, pageStruct GatehouseForm) <span class="cov8" title="1">{
+        err := formTemplate.Execute(response, confirmEmailPage)
+        if err != nil </span><span class="cov0" title="0">{
+                log(1, fmt.Sprintf("Error rendering page: %s", err.Error()))
+                ServeErrorPage(response)
+        }</span>
+}
+
+func ServeErrorPage(response http.ResponseWriter) <span class="cov0" title="0">{
+        var errorPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Error Occurred",
+                "Error Occurred",
+                "",
+                "",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint(fmt.Sprintf("We're currently experiencing issues. Please try again later.")),
+                        FormCreateButtonLink("/", "Back to site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+        response.WriteHeader(500)
+        err := formTemplate.Execute(response, errorPage)
+        if err != nil </span><span class="cov0" title="0">{
+                log(1, fmt.Sprintf("Error rendering error page: %s", err.Error()))
+                fmt.Fprint(response, `Internal Error.`)
+        }</span>
 }
 </pre>
 		
