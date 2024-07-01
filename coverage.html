@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/papeben/Gatehouse/audit.go (100.0%)</option>
+				<option value="file0">github.com/papeben/Gatehouse/audit.go (75.0%)</option>
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (73.1%)</option>
 				
@@ -92,8 +92,11 @@ func logMessage(severity int, message string) <span class="cov8" title="1">{
         if severity &lt;= logVerbosity </span><span class="cov8" title="1">{
                 fmt.Printf("[%s] %02d:%02d:%02d %04d-%02d-%02d %s\n", sevMap[severity], moment.Hour(), moment.Minute(), moment.Second(), moment.Year(), moment.Month(), moment.Day(), message)
         }</span>
-
 }
+
+func logDbError(err error) <span class="cov0" title="0">{
+        logMessage(1, fmt.Sprintf("Error executing database query: %s", err.Error()))
+}</span>
 </pre>
 		
 		<pre class="file" id="file1" style="display: none">package main
@@ -117,7 +120,7 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
 
         _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 ServeErrorPage(response)
         }</span> else<span class="cov8" title="1"> {
                 cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteStrictMode, Secure: false, Path: "/"}
@@ -131,7 +134,7 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
                         )
                         err = db.QueryRow(fmt.Sprintf("SELECT email, username FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;email, &amp;username)
                         if err != nil </span><span class="cov0" title="0">{
-                                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                                logDbError(err)
                                 ServeErrorPage(response)
                         }</span> else<span class="cov8" title="1"> {
                                 err = sendMail(email, "Sign In - New Device", username, "A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately.", "", "")
@@ -150,7 +153,7 @@ func IsValidSession(sessionToken string) bool <span class="cov8" title="1">{
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> {
                 return true
@@ -167,7 +170,7 @@ func IsValidSessionWithInfo(sessionToken string) (bool, string, string, bool) <s
         if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false, "", "", false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false, "", "", false
         }</span> else<span class="cov8" title="1"> {
                 return true, userID, userEmail, emailConfirmed
@@ -180,7 +183,7 @@ func IsValidCriticalSession(sessionToken string) bool <span class="cov0" title="
         if err != nil &amp;&amp; err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false
         }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov0" title="0"> {
                 return true
@@ -191,7 +194,7 @@ func PendingEmailApproval(sessionToken string) bool <span class="cov8" title="1"
         var emailConfirmed bool
         err := db.QueryRow(fmt.Sprintf("SELECT email_confirmed FROM %s_accounts INNER JOIN %s_sessions ON id = user_id WHERE session_token = ?", tablePrefix, tablePrefix), sessionToken).Scan(&amp;emailConfirmed)
         if err != nil &amp;&amp; err != sql.ErrNoRows </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> if err == sql.ErrNoRows || emailConfirmed </span><span class="cov8" title="1">{
                 return false
@@ -206,14 +209,14 @@ func ConfirmEmailCode(code string) bool <span class="cov8" title="1">{
         if err == sql.ErrNoRows </span><span class="cov0" title="0">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> if isTokenUsed </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> {
                 _, err := db.Exec(fmt.Sprintf("UPDATE %s_accounts INNER JOIN %s_confirmations ON user_id = id SET email_confirmed = 1, used = 1 WHERE confirmation_token = ?", tablePrefix, tablePrefix), code)
                 if err != nil </span><span class="cov0" title="0">{
-                        logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                        logDbError(err)
                         return false
                 }</span>
                 <span class="cov8" title="1">return true</span>
@@ -224,7 +227,7 @@ func SendEmailConfirmationCode(userID string, email string, username string) <sp
         code := GenerateEmailConfirmationToken()
         _, err := db.Exec(fmt.Sprintf("INSERT INTO %s_confirmations (confirmation_token, user_id) VALUES (?, ?)", tablePrefix), code, userID)
         if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
         }</span> else<span class="cov8" title="1"> {
                 // Email code
                 err = sendMail(email, "Confirm your Email Address", username, fmt.Sprintf("Thank you for signing up to %s! Please confirm your email by clicking the link below:", appName), fmt.Sprintf("%s/%s/confirmcode?c=%s", webDomain, functionalPath, code), "If you did not request this action, please ignore this email.")
@@ -346,14 +349,14 @@ func ResetPasswordRequest(email string) bool <span class="cov8" title="1">{
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> {
                 // Reset password
                 resetCode := GenerateResetToken()
                 _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_resets (user_id, reset_token) VALUES (?, ?)", tablePrefix), userID, resetCode)
                 if err != nil </span><span class="cov0" title="0">{
-                        logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                        logDbError(err)
                 }</span> else<span class="cov8" title="1"> {
                         err = sendMail(strings.ToLower(email), "Password Reset Request", username, fmt.Sprintf("Click the link below to reset your %s password:", appName), fmt.Sprintf("%s/%s/resetpassword?c=%s", webDomain, functionalPath, resetCode), "If you did not request this action, please disregard this email.")
                 }</span>
@@ -372,7 +375,7 @@ func IsValidResetCode(code string) bool <span class="cov8" title="1">{
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> {
                 return true
@@ -387,13 +390,13 @@ func ResendConfirmationEmail(sessionToken string) bool <span class="cov8" title=
         if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 return false
         }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                logDbError(err)
                 return false
         }</span> else<span class="cov8" title="1"> {
                 SendEmailConfirmationCode(userID, email, username)
                 _, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET email_resent = 1 WHERE id = ?", tablePrefix), userID)
                 if err != nil </span><span class="cov0" title="0">{
-                        logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                        logDbError(err)
                         return false
                 }</span>
                 <span class="cov8" title="1">return true</span>
@@ -410,7 +413,7 @@ func IsValidNewUsername(username string) bool <span class="cov8" title="1">{
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return true
                 }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                        logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                        logDbError(err)
                         return false
                 }</span> else<span class="cov8" title="1"> {
                         return false
@@ -428,7 +431,7 @@ func IsValidNewEmail(email string) bool <span class="cov8" title="1">{
                 if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                         return true
                 }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov0" title="0">{
-                        logMessage(2, fmt.Sprintf("Error executing database query: %s", err.Error()))
+                        logDbError(err)
                         return false
                 }</span> else<span class="cov8" title="1"> {
                         return false
