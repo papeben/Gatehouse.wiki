@@ -63,9 +63,9 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (68.7%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (70.5%)</option>
 				
-				<option value="file5">github.com/papeben/Gatehouse/main.go (51.3%)</option>
+				<option value="file5">github.com/papeben/Gatehouse/main.go (57.8%)</option>
 				
 				</select>
 			</div>
@@ -1402,7 +1402,7 @@ func HandleLogin(response http.ResponseWriter, request *http.Request) <span clas
 
 func HandleLogout(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         sessionToken, err := request.Cookie(sessionCookieName)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 response.WriteHeader(410)
                 ServePage(response, linkExpired)
                 return
@@ -2033,7 +2033,7 @@ func HandleSubLogin(response http.ResponseWriter, request *http.Request) <span c
                 fmt.Fprint(response, `410 - Feature Disabled.`)
                 return
         }</span>
-        <span class="cov8" title="1">if username == "" || password == "" </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if username == "" || password == "" </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Credentials Not Provided.`)
                 return
@@ -2147,7 +2147,7 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
                 fmt.Fprint(response, `400 - Invalid Password.`)
                 return
         }</span>
-        <span class="cov8" title="1">if password != passwordConfirm </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if password != passwordConfirm </span><span class="cov8" title="1">{
                 response.WriteHeader(400)
                 fmt.Fprint(response, `400 - Passwords did not match.`)
                 return
@@ -2173,7 +2173,7 @@ func HandleSubRegister(response http.ResponseWriter, request *http.Request) <spa
 
 func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         email := request.FormValue("email")
-        if !allowPasswordReset </span><span class="cov0" title="0">{
+        if !allowPasswordReset </span><span class="cov8" title="1">{
                 response.WriteHeader(410)
                 fmt.Fprint(response, `410 - Feature Disabled.`)
                 return
@@ -2190,7 +2190,7 @@ func HandleSubResetRequest(response http.ResponseWriter, request *http.Request) 
 }
 
 func HandleSubReset(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
-        if !allowPasswordReset </span><span class="cov0" title="0">{
+        if !allowPasswordReset </span><span class="cov8" title="1">{
                 response.WriteHeader(410)
                 fmt.Fprint(response, `410 - Feature Disabled.`)
                 return
@@ -2890,14 +2890,7 @@ var (
 )
 
 func main() <span class="cov0" title="0">{
-        fmt.Println("   _____       _       _                          ")
-        fmt.Println("  / ____|     | |     | |                         ")
-        fmt.Println(" | |  __  __ _| |_ ___| |__   ___  _   _ ___  ___ ")
-        fmt.Println(" | | |_ |/ _\\ | __/ _ \\ _ \\  / _ \\| | | / __|/ _ \\")
-        fmt.Println(" | |__| | (_| | ||  __/ | | | (_) | |_| \\__ \\  __/")
-        fmt.Println("  \\_____|\\__,_|\\__\\___|_| |_|\\___/ \\__,_|___/\\___|")
-        fmt.Println("                                                  ")
-        fmt.Println("Version " + gatehouseVersion)
+        printBanner()
         InitDatabase(10)
         defer db.Close()
         LoadTemplates()
@@ -2923,6 +2916,17 @@ func main() <span class="cov0" title="0">{
                 logMessage(0, fmt.Sprintf("Server error: %s", err.Error()))
         }</span>
 }
+
+func printBanner() <span class="cov8" title="1">{
+        fmt.Println("   _____       _       _                          ")
+        fmt.Println("  / ____|     | |     | |                         ")
+        fmt.Println(" | |  __  __ _| |_ ___| |__   ___  _   _ ___  ___ ")
+        fmt.Println(" | | |_ |/ _\\ | __/ _ \\ _ \\  / _ \\| | | / __|/ _ \\")
+        fmt.Println(" | |__| | (_| | ||  __/ | | | (_) | |_| \\__ \\  __/")
+        fmt.Println("  \\_____|\\__,_|\\__\\___|_| |_|\\___/ \\__,_|___/\\___|")
+        fmt.Println("                                                  ")
+        fmt.Println("Version " + gatehouseVersion)
+}</span>
 
 func envWithDefault(variableName string, defaultString string) string <span class="cov8" title="1">{
         val := os.Getenv(variableName)
