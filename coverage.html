@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.6%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.3%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -1128,6 +1128,23 @@ var (
                         FormCreateSmallHint("JPG or PNG formats supported. Max 5MB"),
                         FormCreateDivider(),
                         FormCreateSubmitInput("submit", "Upload"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        avatarChangedPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Success",
+                "Avatar changed",
+                "",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Your avatar has been changed successfully."),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Manage Account"),
+                        FormCreateDivider(),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Back To Site"),
                         FormCreateDivider(),
                 },
                 []OIDCButton{},
@@ -2771,8 +2788,13 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
                 return
         }</span>
 
-        <span class="cov0" title="0">request.ParseMultipartForm(6 &lt;&lt; 20)
-        file, handler, err := request.FormFile("avatarupload")
+        <span class="cov0" title="0">err = request.ParseMultipartForm(6 &lt;&lt; 20)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">file, handler, err := request.FormFile("avatarupload")
         if err != nil </span><span class="cov0" title="0">{
                 ServeErrorPage(response, err)
                 return
@@ -2820,6 +2842,8 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
                 ServeErrorPage(response, err)
                 return
         }</span>
+
+        <span class="cov0" title="0">ServePage(response, avatarChangedPage)</span>
 
 }
 
