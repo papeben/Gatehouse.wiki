@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (83.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (63.0%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.3%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.0%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -562,7 +562,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -2838,6 +2838,12 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
         }</span>
 
         <span class="cov0" title="0">_, err = db.Exec(fmt.Sprintf("INSERT INTO %s_avatars (avatar_id, format, data) VALUES (?, ?, ?)", tablePrefix), avatarID, "jpeg", imageBytes)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">_, err = db.Exec(fmt.Sprintf("UPDATE %s_accounts SET avatar_url = ? WHERE id = ?", tablePrefix), fmt.Sprintf("/%s/avatar/%s.jpg", functionalPath, avatarID), userID)
         if err != nil </span><span class="cov0" title="0">{
                 ServeErrorPage(response, err)
                 return
