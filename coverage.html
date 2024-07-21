@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (83.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (68.7%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (69.3%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.6%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -562,7 +562,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -592,6 +592,21 @@ func GenerateUserID() (string, error) <span class="cov8" title="1">{
                 return "", err
         }</span> else<span class="cov0" title="0"> {
                 newID, err = GenerateUserID()
+                return newID, err
+        }</span>
+}
+
+func GenerateAvatarID() (string, error) <span class="cov0" title="0">{
+        newID := GenerateRandomString(16)
+
+        var avatarID string
+        err := db.QueryRow(fmt.Sprintf("SELECT avatar_id FROM %s_avatars WHERE avatar_id = ?", tablePrefix), strings.ToLower(newID)).Scan(&amp;avatarID)
+        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return newID, nil
+        }</span> else<span class="cov0" title="0"> if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span> else<span class="cov0" title="0"> {
+                newID, err = GenerateAvatarID()
                 return newID, err
         }</span>
 }
@@ -1172,22 +1187,6 @@ var (
                 functionalPath,
         }
 
-        areYouSurePage GatehouseForm = GatehouseForm{ // Define forgot password page
-                appName + " - Confirm",
-                "Confirm Action",
-                "/" + functionalPath + "/submit/needstobereplaced",
-                "POST",
-                []GatehouseFormElement{
-                        FormCreateDivider(),
-                        FormCreateHint("Are you sure you wish to proceed?"),
-                        FormCreateSubmitInput("submit", "Yes"),
-                        FormCreateButtonLink("/"+functionalPath+"/manage", "No, take me back!"),
-                        FormCreateDivider(),
-                },
-                []OIDCButton{},
-                functionalPath,
-        }
-
         elevateSessionPage GatehouseForm = GatehouseForm{ // Define forgot password page
                 appName + " - Reauthenticate",
                 "Confirm Password",
@@ -1323,9 +1322,13 @@ var (
 		<pre class="file" id="file4" style="display: none">package main
 
 import (
+        "bytes"
         "database/sql"
         "encoding/base64"
         "fmt"
+        "image"
+        "image/jpeg"
+        "image/png"
         "net/http"
         "path"
         "strings"
@@ -2739,6 +2742,87 @@ func HandleSubUsernameChange(response http.ResponseWriter, request *http.Request
 
 }
 
+func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        if !allowAvatarChange </span><span class="cov0" title="0">{
+                response.WriteHeader(410)
+                fmt.Fprint(response, `Feature Disabled.`)
+                return
+        }</span>
+
+        <span class="cov0" title="0">var (
+                validSession bool = false
+                image        image.Image
+                imageBytes   []byte
+                userID       string
+        )
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span>
+        }
+
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(403)
+                fmt.Fprint(response, `Unauthorized.`)
+                return
+        }</span>
+
+        <span class="cov0" title="0">request.ParseMultipartForm(6 &lt;&lt; 20)
+        file, handler, err := request.FormFile("avatarupload")
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+        <span class="cov0" title="0">defer file.Close()
+        logMessage(5, fmt.Sprintf("User %s uploaded file %s: %d %s", userID, handler.Filename, handler.Size, handler.Header["Content-Type"]))
+
+        if handler.Header["Content-Type"][0] == "image/png" </span><span class="cov0" title="0">{
+                image, err = png.Decode(file)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span>
+        } else<span class="cov0" title="0"> if handler.Header["Content-Type"][0] == "image/jpeg" </span><span class="cov0" title="0">{
+                image, err = jpeg.Decode(file)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span>
+        } else<span class="cov0" title="0"> {
+                ServeErrorPage(response, nil)
+                return
+        }</span>
+
+        <span class="cov0" title="0">var options = jpeg.Options{
+                Quality: 70,
+        }
+
+        imageBuffer := new(bytes.Buffer)
+        err = jpeg.Encode(imageBuffer, image, &amp;options)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">imageBytes = imageBuffer.Bytes()
+        avatarID, err := GenerateAvatarID()
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">_, err = db.Exec(fmt.Sprintf("INSERT INTO %s_avatars (avatar_id, format, data) VALUES (?, ?, ?)", tablePrefix), avatarID, "jpeg", imageBytes)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+}
+
 func HandleSubDeleteAccount(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         if !allowDeleteAccount </span><span class="cov8" title="1">{
                 response.WriteHeader(410)
@@ -3114,6 +3198,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/submit/removemfa":      HandleSubRemoveMFA,
                         "/" + functionalPath + "/submit/changeemail":    HandleSubEmailChange,
                         "/" + functionalPath + "/submit/changeusername": HandleSubUsernameChange,
+                        "/" + functionalPath + "/submit/changeavatar":   HandleSubAvatarChange,
                         "/" + functionalPath + "/submit/deleteaccount":  HandleSubDeleteAccount,
                         "/" + functionalPath + "/submit/recoverycode":   HandleSubRecoveryCode,
                         "/" + functionalPath + "/submit/revokesessions": HandleSubSessionRevoke,
@@ -3167,7 +3252,7 @@ func InitDatabase(n int) <span class="cov8" title="1">{
 
                 CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_recovery` (`user_id` VARCHAR(8) NOT NULL, `code` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `used` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`user_id`, `code`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
 
-                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_avatars` (`avatar_id` VARCHAR(16) NOT NULL, `format` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `data` BLOB NOT NULL, PRIMARY KEY (`avatar_id`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))</span>
+                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_avatars` (`avatar_id` VARCHAR(16) NOT NULL, `format` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `data` LONGBLOB NOT NULL, PRIMARY KEY (`avatar_id`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))</span>
         }
 }
 
