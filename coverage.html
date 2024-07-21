@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (64.1%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.8%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -1379,6 +1379,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
                 proxied = "Served"
         }</span> else<span class="cov8" title="1"> if strings.HasPrefix(request.URL.Path, "/"+functionalPath+"/avatar/") </span><span class="cov0" title="0">{
                 HandleAvatar(response, request)
+                proxied = "Served"
         }</span> else<span class="cov8" title="1"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; !emailConfirmed </span><span class="cov8" title="1">{
                 http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
                 proxied = "Redirected"
@@ -2130,6 +2131,34 @@ func HandleAvatar(response http.ResponseWriter, request *http.Request) <span cla
         }</span>
 
         <span class="cov0" title="0">response.Write(data)</span>
+}
+
+func HandleMyAvatar(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        validSession := false
+        var userID string
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span>
+        }
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(404)
+                fmt.Fprint(response, `Not Found.`)
+                return
+        }</span>
+
+        <span class="cov0" title="0">var avatarURL string
+        err = db.QueryRow(fmt.Sprintf("SELECT avatar_url FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;avatarURL)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">http.Redirect(response, request, avatarURL, http.StatusSeeOther)</span>
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -3234,6 +3263,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/changeemail":        HandleChangeEmail,
                         "/" + functionalPath + "/changeusername":     HandleChangeUsername,
                         "/" + functionalPath + "/changeavatar":       HandleChangeAvatar,
+                        "/" + functionalPath + "/myavatar":           HandleMyAvatar,
                         "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
                         "/" + functionalPath + "/recoverycode":       HandleRecoveryCode,
                         "/" + functionalPath + "/revokesessions":     HandleSessionRevoke,
@@ -3291,7 +3321,7 @@ func InitDatabase(n int) <span class="cov8" title="1">{
                 <span class="cov8" title="1">logMessage(4, "Creating database tables")
                 db.SetConnMaxIdleTime(10 * time.Second)
 
-                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` TEXT NULL,        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL, `username_changed` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
+                CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_accounts` (`id` VARCHAR(8) NOT NULL,`username` VARCHAR(32) NULL,`email` VARCHAR(255) NOT NULL DEFAULT '',`email_confirmed` TINYINT(1) NULL DEFAULT 0, `email_resent` TINYINT(1) NULL DEFAULT 0,`password` VARCHAR(64) NULL,`avatar_url` VARCHAR(128) NOT NULL DEFAULT '/gatehouse/static/icons/user.png',        `tos` TINYINT(1) NULL DEFAULT 0,`locked` TINYINT(1) NULL DEFAULT 0, `mfa_type` VARCHAR(8) NOT NULL DEFAULT 'email', `mfa_secret` VARCHAR(16) NULL, `username_changed` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,        PRIMARY KEY (`id`))  ENGINE = InnoDB  DEFAULT CHARACTER SET = utf8  COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
 
                 CreateDatabaseTable(fmt.Sprintf("CREATE TABLE IF NOT EXISTS `%s`.`%s_sessions` (`session_token` VARCHAR(64) NOT NULL, `user_id` VARCHAR(8) NOT NULL, `created` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, `critical` TINYINT(1) NOT NULL DEFAULT 0, PRIMARY KEY (`session_token`)) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8 COLLATE = utf8_bin; ", mysqlDatabase, tablePrefix))
 
