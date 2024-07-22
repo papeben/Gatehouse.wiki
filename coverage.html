@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (64.0%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (63.9%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -1144,7 +1144,25 @@ var (
                         FormCreateHint("Your avatar has been changed successfully."),
                         FormCreateButtonLink("/"+functionalPath+"/manage", "Manage Account"),
                         FormCreateDivider(),
-                        FormCreateButtonLink("/"+functionalPath+"/manage", "Back To Site"),
+                        FormCreateButtonLink("/"+functionalPath+"/", "Back To Site"),
+                        FormCreateDivider(),
+                },
+                []OIDCButton{},
+                functionalPath,
+        }
+
+        avatarInvalidPage GatehouseForm = GatehouseForm{ // Define forgot password page
+                appName + " - Invalid Image",
+                "Invalid Image",
+                "",
+                "GET",
+                []GatehouseFormElement{
+                        FormCreateDivider(),
+                        FormCreateHint("Your uploaded image was not supported."),
+                        FormCreateHint("Make sure the image is a supported format and below 5MB in size."),
+                        FormCreateButtonLink("/"+functionalPath+"/changeavatar", "Try Again"),
+                        FormCreateDivider(),
+                        FormCreateButtonLink("/"+functionalPath+"/manage", "Manage Account"),
                         FormCreateDivider(),
                 },
                 []OIDCButton{},
@@ -2831,7 +2849,8 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
         if err == nil </span><span class="cov0" title="0">{
                 validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
                 if err != nil </span><span class="cov0" title="0">{
-                        ServeErrorPage(response, err)
+                        response.WriteHeader(403)
+                        fmt.Fprint(response, `Unauthorized.`)
                         return
                 }</span>
         }
@@ -2844,7 +2863,7 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
 
         <span class="cov0" title="0">err = request.ParseMultipartForm(6 &lt;&lt; 20)
         if err != nil </span><span class="cov0" title="0">{
-                ServeErrorPage(response, err)
+                ServePage(response, avatarInvalidPage)
                 return
         }</span>
 
@@ -2869,7 +2888,7 @@ func HandleSubAvatarChange(response http.ResponseWriter, request *http.Request) 
                         return
                 }</span>
         } else<span class="cov0" title="0"> {
-                ServeErrorPage(response, nil)
+                ServePage(response, avatarInvalidPage)
                 return
         }</span>
 
