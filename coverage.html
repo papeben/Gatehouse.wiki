@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (83.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (63.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (63.9%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.7%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -562,7 +562,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -2183,6 +2183,34 @@ func HandleMyAvatar(response http.ResponseWriter, request *http.Request) <span c
         <span class="cov0" title="0">http.Redirect(response, request, avatarURL, http.StatusSeeOther)</span>
 }
 
+func HandleMyUsername(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+        validSession := false
+        var userID string
+
+        sessionCookie, err := request.Cookie(sessionCookieName)
+        if err == nil </span><span class="cov0" title="0">{
+                validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span>
+        }
+        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+                response.WriteHeader(404)
+                fmt.Fprint(response, `Not Found.`)
+                return
+        }</span>
+        <span class="cov0" title="0">var username string
+        err = db.QueryRow(fmt.Sprintf("SELECT username FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;username)
+        if err != nil </span><span class="cov0" title="0">{
+                ServeErrorPage(response, err)
+                return
+        }</span>
+
+        <span class="cov0" title="0">response.WriteHeader(200)
+        fmt.Fprint(response, username)</span>
+}
+
 //////////////////////////////////////////////////////////////////////////////
 // Form Submissions
 
@@ -3287,6 +3315,7 @@ func LoadFuncionalURIs() <span class="cov8" title="1">{
                         "/" + functionalPath + "/changeusername":     HandleChangeUsername,
                         "/" + functionalPath + "/changeavatar":       HandleChangeAvatar,
                         "/" + functionalPath + "/myavatar":           HandleMyAvatar,
+                        "/" + functionalPath + "/myusername":         HandleMyUsername,
                         "/" + functionalPath + "/deleteaccount":      HandleDeleteAccount,
                         "/" + functionalPath + "/recoverycode":       HandleRecoveryCode,
                         "/" + functionalPath + "/revokesessions":     HandleSessionRevoke,
