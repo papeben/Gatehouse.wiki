@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (83.1%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (63.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.6%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (64.0%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -562,7 +562,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
+        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -2006,31 +2006,31 @@ func HandleChangeUsername(response http.ResponseWriter, request *http.Request) <
 
 }
 
-func HandleChangeAvatar(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
-        if !allowAvatarChange </span><span class="cov0" title="0">{
+func HandleChangeAvatar(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
+        if !allowAvatarChange </span><span class="cov8" title="1">{
                 response.WriteHeader(410)
                 ServePage(response, disabledFeaturePage)
                 return
         }</span>
 
-        <span class="cov0" title="0">var (
+        <span class="cov8" title="1">var (
                 validSession bool = false
         )
 
         sessionCookie, err := request.Cookie(sessionCookieName)
-        if err == nil </span><span class="cov0" title="0">{
+        if err == nil </span><span class="cov8" title="1">{
                 validSession, err = IsValidSession(sessionCookie.Value)
                 if err != nil </span><span class="cov0" title="0">{
                         ServeErrorPage(response, err)
                         return
                 }</span>
         }
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !validSession </span><span class="cov8" title="1">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "/login"), http.StatusSeeOther)
                 return
         }</span>
 
-        <span class="cov0" title="0">ServePage(response, avatarChangePage)</span>
+        <span class="cov8" title="1">ServePage(response, avatarChangePage)</span>
 }
 
 func HandleDeleteAccount(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
