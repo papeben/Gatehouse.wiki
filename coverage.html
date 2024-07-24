@@ -59,11 +59,11 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (82.3%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (52.8%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.8%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.4%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -471,8 +471,12 @@ import (
         "crypto/hmac"
         "crypto/rand"
         "crypto/sha1" /* #nosec G505 */
+        "crypto/sha256"
         "database/sql"
         "encoding/base32"
+        "encoding/base64"
+        "encoding/hex"
+        "encoding/json"
         "fmt"
         "math"
         "math/big"
@@ -674,6 +678,55 @@ func GenerateEmailConfirmationToken() (string, error) <span class="cov8" title="
                 newToken, err = GenerateEmailConfirmationToken()
                 return strings.ToLower(newToken), err
         }</span>
+}
+
+func CreateJWT(userId string) (string, error) <span class="cov0" title="0">{
+
+        var (
+                username       string
+                email          string
+                emailConfirmed bool
+                avatarURL      string
+        )
+        err := db.QueryRow(fmt.Sprintf("SELECT username, email, email_confirmed, avatar_url FROM %s_accounts WHERE id = ?", tablePrefix), userId).Scan(&amp;username, &amp;email, &amp;emailConfirmed, &amp;avatarURL)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">var header = map[string]string{
+                "alg": "HS256",
+                "typ": "JWT",
+        }
+        headerBytes, err := json.Marshal(header)
+
+        emailConfirmedString := "false"
+        if emailConfirmed </span><span class="cov0" title="0">{
+                emailConfirmedString = "true"
+        }</span>
+
+        <span class="cov0" title="0">var payload = map[string]string{
+                "iss":            "Gatehouse",
+                "sub":            userId,
+                "name":           username,
+                "nickname":       username,
+                "iat":            "now",
+                "email":          email,
+                "email_verified": emailConfirmedString,
+                "picture":        avatarURL,
+        }
+        payloadBytes, err := json.Marshal(payload)
+
+        mac := hmac.New(sha256.New, []byte(jwtSecret))
+        _, err = mac.Write(append(append(headerBytes, []byte(".")...), payloadBytes...))
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">headerString := base64.URLEncoding.EncodeToString(headerBytes)
+        payloadString := base64.URLEncoding.EncodeToString(payloadBytes)
+        signature := base64.URLEncoding.EncodeToString([]byte(hex.EncodeToString(mac.Sum(nil))))
+
+        return headerString + "." + payloadString + "." + signature, nil</span>
 }
 </pre>
 		
@@ -1410,8 +1463,16 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
                 proxied = "Redirected"
         }</span> else<span class="cov0" title="0"> {
-                proxy.ServeHTTP(response, request)
-        }</span>
+                if jwtSecret != "" </span><span class="cov0" title="0">{
+                        jwt, err := CreateJWT(userId)
+                        fmt.Println(jwt)
+                        if err != nil </span><span class="cov0" title="0">{
+                                ServeErrorPage(response, err)
+                                return
+                        }</span>
+                }
+                <span class="cov0" title="0">proxy.ServeHTTP(response, request)</span>
+        }
 
         <span class="cov8" title="1">logMessage(4, fmt.Sprintf("%s(%s) (%s) %s %s %d %s %s", userId, userEmail, request.RemoteAddr, proxied, request.Proto, request.ContentLength, request.Method, request.RequestURI))</span>
 }
@@ -3181,6 +3242,7 @@ var (
         enableLoginAlerts     bool     = envWithDefaultBool("ENABLE_LOGIN_ALERTS", true)
         enableMFAAlerts       bool     = envWithDefaultBool("ENABLE_MFA_ALERTS", true)
         publicPages           string   = envWithDefault("PUBLIC_PAGES", "")
+        jwtSecret             string   = envWithDefault("JWT_SECRET", "")
         publicPageList        []string = strings.Split(publicPages, ",")
 )
 
