@@ -57,9 +57,9 @@
 				
 				<option value="file0">github.com/papeben/Gatehouse/audit.go (100.0%)</option>
 				
-				<option value="file1">github.com/papeben/Gatehouse/authentication.go (83.1%)</option>
+				<option value="file1">github.com/papeben/Gatehouse/authentication.go (82.3%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (62.0%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (63.0%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
@@ -122,27 +122,32 @@ func AuthenticateRequestor(response http.ResponseWriter, request *http.Request, 
         _, err = db.Exec(fmt.Sprintf("INSERT INTO %s_sessions (session_token, user_id) VALUES (?, ?)", tablePrefix), token, userID)
         if err != nil </span><span class="cov0" title="0">{
                 ServeErrorPage(response, err)
-        }</span> else<span class="cov8" title="1"> {
-                cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteStrictMode, Secure: false, Path: "/"}
-                http.SetCookie(response, &amp;cookie)
-                http.Redirect(response, request, "/", http.StatusSeeOther)
+                return
+        }</span>
 
-                if enableLoginAlerts </span><span class="cov8" title="1">{
-                        var (
-                                username string
-                                email    string
-                        )
-                        err = db.QueryRow(fmt.Sprintf("SELECT email, username FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;email, &amp;username)
+        <span class="cov8" title="1">cookie := http.Cookie{Name: sessionCookieName, Value: token, SameSite: http.SameSiteStrictMode, Secure: false, Path: "/"}
+        http.SetCookie(response, &amp;cookie)
+
+        if enableLoginAlerts </span><span class="cov8" title="1">{
+                var (
+                        username       string
+                        email          string
+                        emailConfirmed bool
+                )
+                err = db.QueryRow(fmt.Sprintf("SELECT email, username, email_confirmed FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;email, &amp;username, &amp;emailConfirmed)
+                if err != nil </span><span class="cov0" title="0">{
+                        ServeErrorPage(response, err)
+                        return
+                }</span> else<span class="cov8" title="1"> if emailConfirmed </span><span class="cov8" title="1">{
+                        err = sendMail(email, "Sign In - New Device", username, "A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately.", "", "")
                         if err != nil </span><span class="cov0" title="0">{
-                                ServeErrorPage(response, err)
-                        }</span> else<span class="cov8" title="1"> {
-                                err = sendMail(email, "Sign In - New Device", username, "A new device has signed in to your account.&lt;br&gt;&lt;br&gt;If this was you, there's nothing you need to do. Otherwise, please change your password immediately.", "", "")
-                                if err != nil </span><span class="cov0" title="0">{
-                                        logMessage(3, fmt.Sprintf("User %s was not notified of new device sign in.", username))
-                                }</span>
-                        }
+                                logMessage(3, fmt.Sprintf("User %s was not notified of new device sign in.", username))
+                        }</span>
                 }
         }
+
+        <span class="cov8" title="1">http.Redirect(response, request, "/", http.StatusSeeOther)</span>
+
 }
 
 func IsValidSession(sessionToken string) (bool, error) <span class="cov8" title="1">{
@@ -562,7 +567,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
