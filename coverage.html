@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.7%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.8%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (58.1%)</option>
 				
@@ -1400,18 +1400,15 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         if handler != nil </span><span class="cov8" title="1">{
                 response.Header().Set("Cache-Control", "no-store")
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-                proxied = "Served"
         }</span> else<span class="cov8" title="1"> if strings.HasPrefix(request.URL.Path, "/"+functionalPath+"/avatar/") </span><span class="cov0" title="0">{
                 HandleAvatar(response, request)
                 proxied = "Served"
         }</span> else<span class="cov8" title="1"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; !emailConfirmed </span><span class="cov8" title="1">{
                 http.Redirect(response, request, "/"+functionalPath+"/confirmemail", http.StatusSeeOther)
                 proxied = "Redirected"
-        }</span> else<span class="cov8" title="1"> if requireAuthentication &amp;&amp; !validSession &amp;&amp; !sliceContainsPath(publicPageList, request.URL.Path) </span><span class="cov8" title="1">{
+        }</span> else<span class="cov8" title="1"> if requireAuthentication &amp;&amp; !validSession &amp;&amp; !sliceContainsPath(publicPageList, request.URL.Path) &amp;&amp; !(request.URL.Path == "/" &amp;&amp; sliceContainsPath(publicPageList, "//")) </span><span class="cov8" title="1">{
                 http.Redirect(response, request, path.Join("/", functionalPath, "login"), http.StatusSeeOther)
                 proxied = "Redirected"
-        }</span> else<span class="cov0" title="0"> if request.URL.Path == "/" &amp;&amp; sliceContainsPath(publicPageList, "//") </span><span class="cov0" title="0">{
-                proxy.ServeHTTP(response, request)
         }</span> else<span class="cov0" title="0"> {
                 proxy.ServeHTTP(response, request)
         }</span>
