@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (82.3%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (52.7%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (51.1%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
@@ -680,7 +680,6 @@ func GenerateEmailConfirmationToken() (string, error) <span class="cov8" title="
 }
 
 func CreateJWT(userId string) (string, error) <span class="cov0" title="0">{
-
         var (
                 username       string
                 email          string
@@ -697,12 +696,14 @@ func CreateJWT(userId string) (string, error) <span class="cov0" title="0">{
                 "typ": "JWT",
         }
         headerBytes, err := json.Marshal(header)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
 
-        emailConfirmedString := "false"
+        <span class="cov0" title="0">emailConfirmedString := "false"
         if emailConfirmed </span><span class="cov0" title="0">{
                 emailConfirmedString = "true"
         }</span>
-
         <span class="cov0" title="0">var payload = map[string]string{
                 "iss":            "Gatehouse",
                 "sub":            userId,
@@ -714,13 +715,14 @@ func CreateJWT(userId string) (string, error) <span class="cov0" title="0">{
                 "picture":        avatarURL,
         }
         payloadBytes, err := json.Marshal(payload)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
 
-        headerString := base64.RawURLEncoding.EncodeToString(headerBytes)
+        <span class="cov0" title="0">headerString := base64.RawURLEncoding.EncodeToString(headerBytes)
         payloadString := base64.RawURLEncoding.EncodeToString(payloadBytes)
-
         signature := CreateHMAC256(headerString+"."+payloadString, jwtSecret)
-
-        return headerString + "." + payloadString + "." + signature, nil</span>
+        return fmt.Sprintf("%s.%s.%s", headerString, payloadString, signature), nil</span>
 }
 
 func CreateHMAC256(message, key string) string <span class="cov0" title="0">{
@@ -1469,11 +1471,11 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         }</span> else<span class="cov0" title="0"> {
                 if jwtSecret != "" </span><span class="cov0" title="0">{
                         jwt, err := CreateJWT(userId)
-                        fmt.Println(jwt)
                         if err != nil </span><span class="cov0" title="0">{
                                 ServeErrorPage(response, err)
                                 return
                         }</span>
+                        <span class="cov0" title="0">request.Header.Add("Authorization", "Bearer "+jwt)</span>
                 }
                 <span class="cov0" title="0">proxy.ServeHTTP(response, request)</span>
         }
