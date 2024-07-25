@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.9%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (66.9%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (60.2%)</option>
 				
@@ -1459,7 +1459,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         if handler != nil </span><span class="cov8" title="1">{
                 response.Header().Set("Cache-Control", "no-store")
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
-        }</span> else<span class="cov8" title="1"> if strings.HasPrefix(request.URL.Path, "/"+functionalPath+"/avatar/") </span><span class="cov0" title="0">{
+        }</span> else<span class="cov8" title="1"> if strings.HasPrefix(request.URL.Path, "/"+functionalPath+"/avatar/") </span><span class="cov8" title="1">{
                 HandleAvatar(response, request)
                 proxied = "Served"
         }</span> else<span class="cov8" title="1"> if requireEmailConfirm &amp;&amp; validSession &amp;&amp; !emailConfirmed </span><span class="cov8" title="1">{
@@ -2202,14 +2202,14 @@ func HandleSessionRevoke(response http.ResponseWriter, request *http.Request) <s
         ServePage(response, sessionRevokePage)</span>
 }
 
-func HandleAvatar(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleAvatar(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         pathSplit := strings.Split(request.URL.Path, "/")
         avatarID := strings.Split(pathSplit[len(pathSplit)-1], ".")[0]
 
         var data []byte
 
         err := db.QueryRow(fmt.Sprintf("SELECT data FROM %s_avatars WHERE avatar_id = ?", tablePrefix), avatarID).Scan(&amp;data)
-        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
                 response.WriteHeader(404)
                 fmt.Fprint(response, `Not Found.`)
                 return
