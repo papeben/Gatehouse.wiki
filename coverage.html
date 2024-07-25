@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (66.9%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (67.0%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (60.2%)</option>
 				
@@ -1459,6 +1459,7 @@ func HandleMain(response http.ResponseWriter, request *http.Request) <span class
         if handler != nil </span><span class="cov8" title="1">{
                 response.Header().Set("Cache-Control", "no-store")
                 handler.(func(http.ResponseWriter, *http.Request))(response, request) // If handler function set, use it to handle http request
+                proxied = "Served"
         }</span> else<span class="cov8" title="1"> if strings.HasPrefix(request.URL.Path, "/"+functionalPath+"/avatar/") </span><span class="cov8" title="1">{
                 HandleAvatar(response, request)
                 proxied = "Served"
