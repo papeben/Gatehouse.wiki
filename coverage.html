@@ -63,7 +63,7 @@
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
-				<option value="file4">github.com/papeben/Gatehouse/handlers.go (62.9%)</option>
+				<option value="file4">github.com/papeben/Gatehouse/handlers.go (65.9%)</option>
 				
 				<option value="file5">github.com/papeben/Gatehouse/main.go (60.2%)</option>
 				
@@ -2225,59 +2225,59 @@ func HandleAvatar(response http.ResponseWriter, request *http.Request) <span cla
         }</span>
 }
 
-func HandleMyAvatar(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleMyAvatar(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         validSession := false
         var userID string
 
         sessionCookie, err := request.Cookie(sessionCookieName)
-        if err == nil </span><span class="cov0" title="0">{
+        if err == nil </span><span class="cov8" title="1">{
                 validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
                 if err != nil </span><span class="cov0" title="0">{
                         ServeErrorPage(response, err)
                         return
                 }</span>
         }
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !validSession </span><span class="cov8" title="1">{
                 response.WriteHeader(404)
                 fmt.Fprint(response, `Not Found.`)
                 return
         }</span>
 
-        <span class="cov0" title="0">var avatarURL string
+        <span class="cov8" title="1">var avatarURL string
         err = db.QueryRow(fmt.Sprintf("SELECT avatar_url FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;avatarURL)
         if err != nil </span><span class="cov0" title="0">{
                 ServeErrorPage(response, err)
                 return
         }</span>
 
-        <span class="cov0" title="0">http.Redirect(response, request, avatarURL, http.StatusSeeOther)</span>
+        <span class="cov8" title="1">http.Redirect(response, request, avatarURL, http.StatusSeeOther)</span>
 }
 
-func HandleMyUsername(response http.ResponseWriter, request *http.Request) <span class="cov0" title="0">{
+func HandleMyUsername(response http.ResponseWriter, request *http.Request) <span class="cov8" title="1">{
         validSession := false
         var userID string
 
         sessionCookie, err := request.Cookie(sessionCookieName)
-        if err == nil </span><span class="cov0" title="0">{
+        if err == nil </span><span class="cov8" title="1">{
                 validSession, userID, _, _, err = IsValidSessionWithInfo(sessionCookie.Value)
                 if err != nil </span><span class="cov0" title="0">{
                         ServeErrorPage(response, err)
                         return
                 }</span>
         }
-        <span class="cov0" title="0">if !validSession </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if !validSession </span><span class="cov8" title="1">{
                 response.WriteHeader(404)
                 fmt.Fprint(response, `Not Found.`)
                 return
         }</span>
-        <span class="cov0" title="0">var username string
+        <span class="cov8" title="1">var username string
         err = db.QueryRow(fmt.Sprintf("SELECT username FROM %s_accounts WHERE id = ?", tablePrefix), userID).Scan(&amp;username)
         if err != nil </span><span class="cov0" title="0">{
                 ServeErrorPage(response, err)
                 return
         }</span>
 
-        <span class="cov0" title="0">response.WriteHeader(200)
+        <span class="cov8" title="1">response.WriteHeader(200)
         fmt.Fprint(response, username)</span>
 }
 
