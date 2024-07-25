@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/papeben/Gatehouse/authentication.go (82.3%)</option>
 				
-				<option value="file2">github.com/papeben/Gatehouse/crypto.go (52.8%)</option>
+				<option value="file2">github.com/papeben/Gatehouse/crypto.go (52.7%)</option>
 				
 				<option value="file3">github.com/papeben/Gatehouse/formpage.go (100.0%)</option>
 				
@@ -475,7 +475,6 @@ import (
         "database/sql"
         "encoding/base32"
         "encoding/base64"
-        "encoding/hex"
         "encoding/json"
         "fmt"
         "math"
@@ -571,7 +570,7 @@ func GenerateOTP(secret string, timestep int64) (string, error) <span class="cov
 
         // convert the code to a string with leading zeros if necessary
         codeStr := strconv.Itoa(code)
-        for len(codeStr) &lt; 6 </span><span class="cov0" title="0">{
+        for len(codeStr) &lt; 6 </span><span class="cov8" title="1">{
                 codeStr = "0" + codeStr
         }</span>
 
@@ -716,18 +715,23 @@ func CreateJWT(userId string) (string, error) <span class="cov0" title="0">{
         }
         payloadBytes, err := json.Marshal(payload)
 
-        mac := hmac.New(sha256.New, []byte(jwtSecret))
-        _, err = mac.Write(append(append(headerBytes, []byte(".")...), payloadBytes...))
-        if err != nil </span><span class="cov0" title="0">{
-                return "", err
-        }</span>
+        headerString := base64.RawURLEncoding.EncodeToString(headerBytes)
+        payloadString := base64.RawURLEncoding.EncodeToString(payloadBytes)
 
-        <span class="cov0" title="0">headerString := base64.URLEncoding.EncodeToString(headerBytes)
-        payloadString := base64.URLEncoding.EncodeToString(payloadBytes)
-        signature := base64.URLEncoding.EncodeToString([]byte(hex.EncodeToString(mac.Sum(nil))))
+        signature := CreateHMAC256(headerString+"."+payloadString, jwtSecret)
 
         return headerString + "." + payloadString + "." + signature, nil</span>
 }
+
+func CreateHMAC256(message, key string) string <span class="cov0" title="0">{
+        keyBytes := []byte(key)
+        messageBytes := []byte(message)
+        h := hmac.New(sha256.New, keyBytes)
+        h.Write(messageBytes)
+        hashBytes := h.Sum(nil)
+
+        return base64.RawURLEncoding.EncodeToString(hashBytes)
+}</span>
 </pre>
 		
 		<pre class="file" id="file3" style="display: none">package main
